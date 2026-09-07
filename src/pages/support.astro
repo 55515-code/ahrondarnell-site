@@ -115,18 +115,19 @@ const paidResources = CATALOG.filter((r) => !r.free);
 
 <script>
   document.querySelectorAll('.copy-btn').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const address = button.dataset.address;
+    const el = button as HTMLButtonElement;
+    el.addEventListener('click', async () => {
+      const address = el.dataset.address;
       if (!address) return;
       try {
         await navigator.clipboard.writeText(address);
-        const original = button.textContent;
-        button.textContent = 'copied ✓';
+        const original = el.textContent;
+        el.textContent = 'copied ✓';
         setTimeout(() => {
-          button.textContent = original;
+          el.textContent = original;
         }, 2000);
       } catch {
-        button.textContent = 'copy failed';
+        el.textContent = 'copy failed';
       }
     });
   });
