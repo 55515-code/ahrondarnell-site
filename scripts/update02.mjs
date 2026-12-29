@@ -1,3 +1,4 @@
+   /* touch: 2026-12-29 — triggers a Cloudflare rebuild after the bot commit */
 #!/usr/bin/env node
 /* =========================================================
    update02 — Connect YouTube (read): Google sign-in, playlist picker
