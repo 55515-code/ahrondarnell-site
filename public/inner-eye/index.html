@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06050a">
+<title>THE INNER EYE — a deck cut from your playlists</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --ink:#06050a; --bone:#e6e0d2; --gold:#c9a24d; --gold-hi:#f0d9a0; --gold-dim:#7a6330;
+    --violet:#6d4aff; --dimmer:#5b5546;
+    --line:rgba(201,162,77,.26); --line-faint:rgba(201,162,77,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(130% 70% at 50% -12%, rgba(109,74,255,.11), transparent 62%),
+      radial-gradient(90% 55% at 85% 108%, rgba(201,162,77,.07), transparent 70%),
+      var(--ink);
+    color:var(--bone); font-family:Georgia,'Iowan Old Style','Times New Roman',serif;
+    min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  }
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  #app{position:relative;z-index:1;max-width:1020px;margin:0 auto;padding:22px 16px 100px}
+
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+    padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line-faint);flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand svg{width:42px;height:42px;color:var(--gold);flex:none}
+  h1{font-size:clamp(16px,3.2vw,22px);letter-spacing:.34em;font-weight:400;margin:0;text-indent:.34em;line-height:1.2}
+  .sub{font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-dim);margin:6px 0 0;text-indent:.26em}
+  nav{display:flex;gap:0;flex-wrap:wrap}
+  nav button{background:none;border:none;border-bottom:1px solid transparent;color:var(--dimmer);
+    font-family:Georgia,serif;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+    padding:10px 11px;cursor:pointer;transition:.2s}
+  nav button:hover{color:var(--gold-dim)}
+  nav button.on{color:var(--gold);border-bottom-color:var(--gold)}
+
+  .view{display:none;animation:fade .35s ease}
+  .view.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .btn{font-family:Georgia,serif;background:transparent;color:var(--gold);border:1px solid var(--line);
+    padding:12px 19px;border-radius:2px;letter-spacing:.2em;text-transform:uppercase;font-size:10.5px;
+    cursor:pointer;transition:.22s;text-decoration:none;display:inline-block}
+  .btn:hover{background:rgba(201,162,77,.09);border-color:var(--gold);color:var(--gold-hi)}
+  .btn:disabled{opacity:.3;cursor:not-allowed}
+  .btn.sm{padding:8px 12px;font-size:9.5px;letter-spacing:.16em}
+  .btn.tiny{padding:5px 9px;font-size:8.5px;letter-spacing:.14em}
+  .btn.wide{width:100%;padding:14px}
+  .btn.play{border-color:rgba(201,162,77,.5);color:var(--gold-hi)}
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+
+  .panel{border:1px solid var(--line-faint);background:rgba(255,255,255,.012);border-radius:3px;padding:18px;margin-bottom:16px}
+  .label{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-dim);margin:0 0 10px}
+  .hint{font-size:12.5px;line-height:1.7;color:#7b7360;margin:12px 0 0}
+  .hint b{color:#a49a83;font-weight:400}
+  .hint code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#a49a83;background:rgba(255,255,255,.04);
+    padding:1px 4px;border-radius:2px}
+  .hint ol,.hint ul{margin:8px 0 0;padding-left:18px}
+  .hint li{margin:6px 0}
+
+  input[type=text],textarea,select{font-family:Georgia,serif;font-size:14px;background:rgba(255,255,255,.028);
+    border:1px solid var(--line);color:var(--bone);padding:12px 13px;border-radius:2px;width:100%;outline:none;transition:.2s}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--gold);background:rgba(201,162,77,.045)}
+  ::placeholder{color:#564f42}
+  textarea{resize:vertical;line-height:1.6}
+
+  .strip{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+    border-color:rgba(201,162,77,.22);background:rgba(201,162,77,.035)}
+  .strip .who{font-size:12px;line-height:1.5;color:#8c8573}
+  .strip .who b{color:var(--gold);font-weight:400;letter-spacing:.06em}
+  .strip .who .lbl{display:block;font-size:9px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--gold-dim);margin-bottom:4px}
+
+  .spreads{display:flex;gap:0;border:1px solid var(--line-faint);border-radius:2px;overflow:hidden;width:fit-content;margin:0 auto}
+  .spreads button{background:none;border:none;border-right:1px solid var(--line-faint);color:var(--dimmer);
+    font-family:Georgia,serif;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;padding:12px 16px;cursor:pointer;transition:.2s}
+  .spreads button:last-child{border-right:none}
+  .spreads button:hover{color:var(--gold-dim);background:rgba(201,162,77,.05)}
+  .spreads button.on{color:var(--gold);background:rgba(201,162,77,.10)}
+  .spread-name{margin:14px 0 0;text-align:center;font-size:9.5px;letter-spacing:.3em;
+    text-transform:uppercase;color:var(--dimmer);text-indent:.3em}
+
+  .player{border-color:rgba(201,162,77,.45);background:rgba(201,162,77,.04)}
+  .player-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .player-head .pt{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
+  .player-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:3px;overflow:hidden;
+    border:1px solid rgba(201,162,77,.2)}
+  .player-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .player-now{font-size:12.5px;color:#8c8573;margin-top:12px;line-height:1.6}
+  .player-now b{color:var(--gold-hi);font-weight:400}
+
+  .cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;min-height:40px;margin:26px 0 8px}
+  .card{width:164px;aspect-ratio:2/3;position:relative;cursor:pointer;background:none;border:none;padding:0;
+    perspective:1000px;transform-style:preserve-3d}
+  @media(max-width:620px){ .card{width:130px} .cards{gap:12px} }
+  @media(max-width:400px){ .card{width:44vw} }
+
+  .card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .78s cubic-bezier(.38,.04,.22,1)}
+  .card.flipped .card-inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:4px;overflow:hidden;display:flex;flex-direction:column;align-items:center}
+  .back{border:1px solid var(--line);justify-content:center;
+    background:radial-gradient(72% 52% at 50% 30%, rgba(109,74,255,.15), transparent 72%), #0a080f}
+  .back::after{content:'';position:absolute;inset:5px;border:1px solid var(--line-faint);border-radius:2px}
+  .back svg{width:58%;color:var(--gold-dim);opacity:.9;position:relative}
+  .front{transform:rotateY(180deg);border:1px solid rgba(201,162,77,.5);
+    background:radial-gradient(85% 62% at 50% 0%, rgba(201,162,77,.11), transparent 68%),linear-gradient(180deg,#110e17,#08070c);
+    padding:11px 9px 10px;justify-content:space-between}
+  .front.rev{border-color:rgba(109,74,255,.5);
+    background:radial-gradient(85% 62% at 50% 100%, rgba(109,74,255,.14), transparent 68%),linear-gradient(0deg,#100d18,#08070c)}
+  .cf-num{font-size:9px;letter-spacing:.3em;color:var(--gold-dim);text-indent:.3em;flex:none}
+  .cf-art{flex:1;width:100%;display:flex;align-items:center;justify-content:center;color:var(--gold);min-height:0}
+  .cf-art svg{width:62%;height:auto;max-height:78%;opacity:.92}
+  .cf-art.turned{transform:rotate(180deg)}
+  .pips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;width:78%}
+  .pips svg{width:26px;height:26px;opacity:.85}
+  .bars{display:flex;gap:4px;margin-top:5px;justify-content:center}
+  .bars i{width:3px;height:12px;background:currentColor;opacity:.6;display:block}
+  .cf-name{font-size:10.5px;letter-spacing:.09em;text-align:center;line-height:1.32;color:var(--bone);
+    text-transform:uppercase;flex:none}
+  .cf-name.small{font-size:9.5px}
+  .cf-track{font-size:8.5px;color:#7b7360;text-align:center;line-height:1.35;font-style:italic;
+    letter-spacing:.02em;max-height:2.7em;overflow:hidden;flex:none}
+  .cf-track b{display:block;color:#9b9481;font-style:normal;font-weight:400}
+  .revtag{position:absolute;top:7px;right:7px;font-size:6.5px;letter-spacing:.16em;color:var(--violet);
+    border:1px solid rgba(109,74,255,.45);padding:2px 5px;border-radius:2px}
+
+  .reading{display:none;max-width:720px;margin:34px auto 0}
+  .reading.on{display:block}
+  .read-item{border-left:1px solid var(--line);padding:0 0 0 18px;margin-bottom:26px}
+  .read-pos{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:7px}
+  .read-card{font-size:14.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
+  .read-card em{font-style:normal;color:var(--violet);font-size:9px;letter-spacing:.2em;margin-left:8px;vertical-align:middle}
+  .read-song{font-size:12px;font-style:italic;color:#8c8573;margin-bottom:11px}
+  .read-line{font-size:15.5px;line-height:1.68;color:var(--bone)}
+  .read-ask{font-size:13.5px;line-height:1.6;color:#a49a83;margin-top:11px;font-style:italic}
+  .read-meta{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#4f4a3e;margin-top:10px}
+  .read-meta span{color:var(--gold-dim)}
+  .read-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  .note-wrap{border-top:1px solid var(--line-faint);padding-top:22px;margin-top:34px}
+  .note-wrap textarea{min-height:100px}
+
+  .imp-tabs{display:flex;gap:0;border-bottom:1px solid var(--line-faint);margin-bottom:18px;flex-wrap:wrap}
+  .imp-tabs button{background:none;border:none;border-bottom:1px solid transparent;color:var(--dimmer);
+    font-family:Georgia,serif;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;padding:12px 14px;cursor:pointer;transition:.2s}
+  .imp-tabs button:hover{color:var(--gold-dim)}
+  .imp-tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
+  .imp-pane{display:none}
+  .imp-pane.on{display:block}
+
+  .deckstat{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:20px;align-items:baseline}
+  .deckstat .n{font-size:26px;color:var(--gold);letter-spacing:.06em}
+  .deckstat .k{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--dimmer);display:block;margin-top:4px}
+
+  .maplist{max-height:420px;overflow-y:auto;border-top:1px solid var(--line-faint)}
+  .maplist .m{display:flex;justify-content:space-between;gap:14px;padding:8px 2px;
+    border-bottom:1px solid rgba(201,162,77,.06);font-size:12.5px;line-height:1.4}
+  .maplist .m span:first-child{color:#a49a83}
+  .maplist .m span:last-child{color:var(--gold-dim);white-space:nowrap;text-align:right;font-size:11px;letter-spacing:.06em}
+  .maplist .m .hasid{color:var(--gold);font-size:9px;letter-spacing:.12em;margin-left:6px}
+
+  .mixrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid rgba(201,162,77,.07)}
+  .mixrow .mi{flex:1;font-size:13px;line-height:1.4;color:#a49a83}
+  .mixrow .mi small{display:block;color:#5d5647;font-size:10.5px;letter-spacing:.06em;margin-top:2px}
+  .mixrow .vid{font-size:9px;color:var(--gold-dim);letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid var(--line-faint);padding:2px 6px;border-radius:2px;white-space:nowrap}
+  .mixrow .x{background:none;border:none;color:#443f34;cursor:pointer;font-size:16px;line-height:1}
+  .mixrow .x:hover{color:#a4493f}
+  .mixtools{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--dimmer)}
+
+  .jentry{border:1px solid var(--line-faint);border-radius:3px;padding:16px 18px;margin-bottom:12px;position:relative}
+  .jentry .jdate{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#514c40;margin-bottom:11px}
+  .jentry .jcards{font-size:12.5px;line-height:1.8;color:#a8a190}
+  .jentry .jcards .jc{display:block;margin-bottom:2px}
+  .jentry .jcards .jc i{color:var(--gold-dim);font-style:normal;font-size:9px;letter-spacing:.2em;
+    text-transform:uppercase;display:block}
+  .jentry .jnote{margin-top:11px;padding-top:11px;border-top:1px solid rgba(201,162,77,.08);
+    font-size:12.5px;line-height:1.65;color:#8c8573;font-style:italic;white-space:pre-wrap}
+  .jdel{position:absolute;top:12px;right:12px;background:none;border:none;color:#443f34;cursor:pointer;font-size:16px;line-height:1}
+  .jdel:hover{color:#a4493f}
+  .empty{color:var(--dimmer);font-size:12.5px;text-align:center;padding:46px 12px;line-height:1.75}
+
+  .err{border:1px solid rgba(164,73,63,.45);background:rgba(164,73,63,.08);color:#c98b80;
+    font-size:12.5px;line-height:1.65;padding:12px 14px;border-radius:2px;margin-top:14px}
+  .ok{border:1px solid rgba(120,160,110,.35);background:rgba(120,160,110,.06);color:#96b58c;
+    font-size:12.5px;line-height:1.6;padding:12px 14px;border-radius:2px;margin-top:14px}
+  .warn{border:1px solid rgba(201,162,77,.4);background:rgba(201,162,77,.06);color:#bda871;
+    font-size:12.5px;line-height:1.65;padding:12px 14px;border-radius:2px;margin-top:14px}
+
+  .kbd{font-size:9px;border:1px solid var(--line-faint);padding:2px 6px;border-radius:2px;color:var(--gold-dim);letter-spacing:.1em}
+  .chk{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#8c8573;margin-top:12px;cursor:pointer}
+  .chk input{accent-color:var(--gold);width:15px;height:15px}
+  .footnote{text-align:center;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#403b31;margin-top:44px}
+
+  .veil{position:fixed;inset:0;z-index:200;background:rgba(4,3,7,.9);display:flex;align-items:center;
+    justify-content:center;padding:18px;overflow-y:auto}
+  .veil.hide{display:none}
+  .veil-inner{max-width:520px;width:100%;border:1px solid var(--line);border-radius:4px;
+    background:radial-gradient(90% 70% at 50% 0%, rgba(109,74,255,.12), transparent 70%), #0a080f;
+    padding:30px 26px 26px;text-align:center;box-shadow:0 30px 90px rgba(0,0,0,.8)}
+  .veil-inner svg{width:58px;height:58px;color:var(--gold);margin-bottom:4px}
+  .veil-inner h2{font-size:15px;letter-spacing:.3em;text-transform:uppercase;font-weight:400;margin:0 0 8px;text-indent:.3em}
+  .veil-inner .lead{font-size:12.5px;line-height:1.7;color:#7b7360;margin:0 0 20px}
+  .veil-opt{display:flex;flex-direction:column;gap:9px}
+  .veil-opt .btn{width:100%;padding:14px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+  .veil-opt .btn small{font-size:9px;letter-spacing:.14em;color:var(--dimmer);text-transform:none}
+  .veil-opt .btn.primary{border-color:var(--gold);color:var(--gold-hi)}
+  .veil-skip{margin-top:14px;background:none;border:none;color:var(--dimmer);font-family:Georgia,serif;
+    font-size:10px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+  .veil-skip:hover{color:var(--gold-dim)}
+</style>
+</head>
+
+<body>
+<canvas id="stars"></canvas>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 100 100" fill="none" stroke="currentColor">
+        <circle cx="50" cy="50" r="44" stroke-width=".7"/>
+        <circle cx="50" cy="50" r="38" stroke-width=".4" stroke-dasharray="1 5"/>
+        <path d="M14 50 Q50 18 86 50 Q50 82 14 50 Z" stroke-width="1.2"/>
+        <circle cx="50" cy="50" r="11" stroke-width="1"/>
+        <circle cx="50" cy="50" r="3.2" fill="currentColor" stroke="none"/>
+        <path d="M50 8 L50 30M50 70 L50 92" stroke-width=".8"/>
+      </svg>
+      <div>
+        <h1>THE INNER EYE</h1>
+        <p class="sub">a deck cut from your playlists</p>
+      </div>
+    </div>
+    <nav id="nav">
+      <button data-view="table" class="on">Table</button>
+      <button data-view="deck">Deck</button>
+      <button data-view="mix">Mix</button>
+      <button data-view="journal">Journal</button>
+      <button data-view="config">Config</button>
+    </nav>
+  </header>
+
+  <!-- ============ TABLE ============ -->
+  <section class="view on" id="view-table">
+    <div class="panel strip" id="deckStrip">
+      <div class="who">
+        <span class="lbl">Deck in hand</span>
+        <b id="stripName">Starter deck</b> — <span id="stripCount">0</span> songs
+      </div>
+      <button class="btn sm" id="btnConnect">Connect your playlist</button>
+    </div>
+
+    <div id="storageWarn"></div>
+    <div id="notice"></div>
+
+    <div class="panel player" id="playerPanel" style="display:none">
+      <div class="player-head">
+        <span class="pt" id="playerTitle">Now playing</span>
+        <div class="row">
+          <a class="btn tiny" id="playerOpen" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+          <button class="btn tiny" id="playerClose">Close</button>
+        </div>
+      </div>
+      <div class="player-frame">
+        <iframe id="ytFrame" src="" title="Inner Eye player" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
+      <div class="player-now" id="playerNow"></div>
+    </div>
+
+    <div class="panel">
+      <div class="spreads" id="spreads"></div>
+      <p class="spread-name" id="spreadName"></p>
+      <div class="row" style="justify-content:center;margin-top:20px">
+        <button class="btn" id="btnDraw">Draw</button>
+        <button class="btn" id="btnFlipAll" style="display:none">Turn all</button>
+        <button class="btn sm" id="btnDaily">Today's card</button>
+      </div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="reading" id="reading">
+      <div class="row" style="justify-content:center;margin:0 0 22px">
+        <button class="btn play" id="btnPlayDraw">Play the draw</button>
+        <button class="btn sm" id="btnMixAll">Send all to mix</button>
+      </div>
+      <div id="playMsg"></div>
+      <div id="readList"></div>
+      <div class="note-wrap">
+        <p class="label">What it said to you</p>
+        <textarea id="noteBox" placeholder="Write it down before it turns back into a song."></textarea>
+        <div class="row" style="margin-top:14px">
+          <button class="btn sm" id="btnCopy">Copy reading</button>
+          <button class="btn sm" id="btnSaveNote">Save</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DECK ============ -->
+  <section class="view" id="view-deck">
+    <div class="panel">
+      <div class="deckstat">
+        <div><span class="n" id="dCount">0</span><span class="k">songs bound</span></div>
+        <div><span class="n" id="dCards">0</span><span class="k">of 78 unique cards</span></div>
+        <div><span class="n" id="dSource" style="font-size:13px;letter-spacing:.14em">—</span><span class="k">playable</span></div>
+      </div>
+      <div class="row">
+        <button class="btn sm play" id="btnPlayDeck">Play the deck</button>
+        <button class="btn sm" id="btnMap">Show card map</button>
+        <button class="btn sm" id="btnClearDeck">Back to starter deck</button>
+      </div>
+      <div id="deckMsg"></div>
+    </div>
+
+    <div class="panel" id="guidePanel">
+      <p class="label" style="font-size:10.5px;color:var(--gold)">How to get your playlist in</p>
+      <p class="hint" style="margin-top:0">Three ways. None of them needs a computer.</p>
+      <p class="hint">
+        <b>1 · Paste the names.</b> Fastest for a few songs. One per line, <code>Artist - Title</code>.
+        Works with no internet at all. Songs from here have no video link, so the app cannot queue them
+        for playback — paste YouTube links instead, or add a key and press <b>Find missing links</b> on the Deck panel.
+      </p>
+      <p class="hint">
+        <b>2 · Import a file.</b> A <code>.csv</code>, <code>.txt</code> or <code>.json</code> from your phone.
+        To get your own playlist out of YouTube:
+      </p>
+      <div class="hint">
+        <ol>
+          <li>Open <b>takeout.google.com</b> in this browser.</li>
+          <li><b>Deselect all</b>, then tick only <b>YouTube and YouTube Music</b>.</li>
+          <li>Tap <b>Next step</b>, then <b>All YouTube data included</b> and tick only <b>playlists</b>.</li>
+          <li><b>Export once</b> → <b>.zip</b> → <b>Create export</b>. Google emails you a link, usually within
+              minutes, sometimes hours.</li>
+          <li>Download the zip on your phone and unzip it. Your playlists are in
+              <code>Takeout/YouTube and YouTube Music/playlists/</code> — one CSV per playlist.</li>
+          <li>Import that CSV below. Takeout only stores video IDs and dates, so the app looks the titles up
+              itself when you import. The video IDs come through, so playback works.</li>
+        </ol>
+      </div>
+      <p class="hint">
+        <b>3 · YouTube API key.</b> The cleanest one. Paste the playlist link, get every song in order,
+        with video IDs. Free key from <b>console.cloud.google.com</b>: make a project, turn on
+        <b>YouTube Data API v3</b>, create an API key, paste it in the key tab.
+      </p>
+    </div>
+
+    <div class="panel">
+      <p class="label" style="font-size:10.5px;color:var(--gold)">Connect your playlist</p>
+      <div class="imp-tabs" id="impTabs">
+        <button class="on" data-imp="paste">Paste songs</button>
+        <button data-imp="file">Import a file</button>
+        <button data-imp="api">YouTube key</button>
+      </div>
+
+      <div class="imp-pane on" id="imp-paste">
+        <p class="label">One song per line — "Artist - Title", a title, or a YouTube link</p>
+        <textarea id="pasteBox" rows="9" placeholder="Brother Ali - Own Light&#10;https://www.youtube.com/watch?v=...&#10;..."></textarea>
+        <div class="row" style="margin-top:14px">
+          <button class="btn sm" id="btnBindPaste">Bind this deck</button>
+        </div>
+        <div id="pasteMsg"></div>
+        <p class="hint">Works with no internet, no key, no file. YouTube links keep their video ID, so they play.</p>
+      </div>
+
+      <div class="imp-pane" id="imp-file">
+        <p class="label">Pick a file from your phone</p>
+        <input type="file" id="fileIn" accept=".csv,.txt,.json,text/csv,text/plain,application/json"
+               style="color:#8c8573;font-family:Georgia,serif;font-size:13px">
+        <div id="fileMsg"></div>
+        <p class="hint">
+          <b>csv</b> — Takeout, or any export with Title / Channel / Video ID columns.<br>
+          <b>txt</b> — one song per line, <code>Artist - Title</code> or a YouTube link.<br>
+          <b>json</b> — the app's own config or mix file, or a plain list of titles.
+        </p>
+      </div>
+
+      <div class="imp-pane" id="imp-api">
+        <p class="label">Playlist link or ID</p>
+        <input type="text" id="apiUrl" placeholder="https://www.youtube.com/playlist?list=PL...">
+        <p class="label" style="margin-top:16px">Google API key</p>
+        <input type="text" id="apiKey" placeholder="AIza...">
+        <div class="row" style="margin-top:14px">
+          <button class="btn sm" id="btnBindApi">Bind this deck</button>
+        </div>
+        <div id="apiMsg"></div>
+        <p class="hint">
+          The full playlist, every song, in order, with video IDs. Public and unlisted playlists only —
+          Liked videos and Watch Later are private and cannot be read this way.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MIX ============ -->
+  <section class="view" id="view-mix">
+    <div class="panel strip">
+      <div class="who">
+        <span class="lbl">Working mix</span>
+        <b id="mixNameOut">Untitled mix</b> — <span id="mixCount">0</span> songs
+      </div>
+      <div class="row">
+        <button class="btn sm play" id="btnPlayMix">Play mix</button>
+        <button class="btn sm" id="btnMixNew">New mix</button>
+        <button class="btn sm" id="btnMixCopy">Copy list</button>
+        <button class="btn sm" id="btnMixExport">Export</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="label">Add songs — one per line, paste a YouTube link if you have one</p>
+      <textarea id="mixInput" rows="4" placeholder="Artist - Title&#10;https://www.youtube.com/watch?v=..."></textarea>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="mixNameInput" placeholder="Name this mix" style="max-width:260px">
+        <button class="btn sm" id="btnMixAdd">Add to mix</button>
+      </div>
+      <p class="hint">
+        Songs you add here are kept separately from your deck. Links carry the video ID through,
+        which is what lets the playlist push work.
+      </p>
+    </div>
+
+    <div class="panel" id="mixListPanel">
+      <p class="label">Songs in this mix</p>
+      <div id="mixMsg"></div>
+      <div id="mixList"></div>
+      <div class="mixtools" id="mixTools" style="display:none">
+        <span>Click a title to search it on YouTube</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="label">Send this mix to a YouTube playlist</p>
+      <p class="hint" style="margin-top:0">
+        Signing in to write to YouTube needs a Google Cloud <b>OAuth client ID</b>, and the page has to be
+        served from a registered origin. That part does need a computer, so it is optional — the
+        <b>Copy list</b> button above gives you plain text you can paste into a playlist by hand on your
+        phone at any time.
+      </p>
+      <p class="label" style="margin-top:18px">OAuth client ID</p>
+      <input type="text" id="mixClientId" placeholder="xxxxx.apps.googleusercontent.com">
+      <div class="row" style="margin-top:12px">
+        <button class="btn sm" id="btnConnectYT">Connect YouTube</button>
+        <button class="btn sm" id="btnPush">Add mix to this playlist</button>
+        <button class="btn sm" id="btnCreatePL">Make it a new playlist</button>
+      </div>
+      <p class="label" style="margin-top:16px">Target playlist ID</p>
+      <input type="text" id="mixTarget" placeholder="PL... (or paste the playlist link)">
+      <div id="ytStatus"></div>
+    </div>
+  </section>
+
+  <!-- ============ JOURNAL ============ -->
+  <section class="view" id="view-journal">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <input type="text" id="jSearch" placeholder="Search cards, songs, notes…" style="max-width:340px">
+        <div class="row">
+          <button class="btn sm" id="btnExport">Export</button>
+          <button class="btn sm" id="btnImport">Import</button>
+          <input type="file" id="jImport" accept=".json" style="display:none">
+        </div>
+      </div>
+      <div id="jMsg"></div>
+    </div>
+    <div id="journalList"></div>
+  </section>
+
+  <!-- ============ CONFIG ============ -->
+  <section class="view" id="view-config">
+    <div class="panel">
+      <p class="label" style="font-size:10.5px;color:var(--gold)">Save and restore your setup</p>
+      <p class="hint" style="margin-top:0">
+        One file holds everything: your deck, where it came from, your mix, your journal, your
+        target playlist and your spread size. Nothing is uploaded. The file stays on this device.
+      </p>
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="btnCfgExport">Export config</button>
+        <button class="btn" id="btnCfgImport">Import config</button>
+        <input type="file" id="cfgFile" accept=".json" style="display:none">
+      </div>
+      <label class="chk"><input type="checkbox" id="cfgKey"> Include the Google API key in the export file</label>
+      <div id="cfgMsg"></div>
+      <p class="hint">
+        Restore on another phone or another browser by importing the file. If you tick the key box
+        the export contains it in plain text, so keep that file to yourself.
+      </p>
+    </div>
+
+    <div class="panel">
+      <p class="label">How the deck works</p>
+      <p class="hint" style="margin-top:0">
+        Each song is hashed to one of the 78 tarot cards — 22 majors plus four suits of fourteen.
+        The same song always returns the same card, so your deck is stable: a fixed set of
+        correspondences, not a random shuffle of meanings. The draw itself is random, and reversal
+        is decided at the moment of the draw.
+      </p>
+      <p class="hint">
+        <b>Playing a draw.</b> The songs you drew load into the player at the top of the Table, in the order
+        they were drawn. Reversed cards are flagged on the card and in the reading; the playback order is
+        the draw order.
+      </p>
+      <p class="hint">All 78 meanings are written, not generated. Nothing here calls a model.</p>
+      <p class="hint"><span class="kbd">D</span> draw &nbsp; <span class="kbd">T</span> turn all &nbsp; <span class="kbd">1</span>–<span class="kbd">4</span> spread size</p>
+    </div>
+
+    <div class="panel">
+      <p class="label">Reset</p>
+      <div class="row">
+        <button class="btn sm" id="btnWipe">Erase everything</button>
+        <button class="btn sm" id="btnShowWelcome">Show welcome again</button>
+      </div>
+      <div id="setMsg"></div>
+    </div>
+  </section>
+
+  <p class="footnote">the draw is random, the reading is yours</p>
+</div>
+
+<!-- ============ WELCOME ============ -->
+<div class="veil" id="veil">
+  <div class="veil-inner">
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor">
+      <circle cx="50" cy="50" r="44" stroke-width=".7"/>
+      <circle cx="50" cy="50" r="38" stroke-width=".4" stroke-dasharray="1 5"/>
+      <path d="M14 50 Q50 18 86 50 Q50 82 14 50 Z" stroke-width="1.2"/>
+      <circle cx="50" cy="50" r="11" stroke-width="1"/>
+      <circle cx="50" cy="50" r="3.2" fill="currentColor" stroke="none"/>
+    </svg>
+    <h2>Choose your deck</h2>
+    <p class="lead">Every song in the deck becomes one of 78 cards. Bind a playlist and the deck is yours.</p>
+    <div class="veil-opt">
+      <button class="btn primary" data-go="paste">Paste song names <small>fastest</small></button>
+      <button class="btn" data-go="file">Import a file <small>csv · txt · json</small></button>
+      <button class="btn" data-go="api">YouTube playlist + key <small>full list</small></button>
+    </div>
+    <button class="veil-skip" id="veilSkip">Use the starter deck for now</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   THE CARDS — written, not generated
+   ========================================================= */
+const MAJORS = [
+  {n:"0",  name:"The Fool",            up:"Set out with no map. The drop is smaller than the ledge you are standing on.", rev:"You are calling it hesitation. It is fear wearing a reasonable coat."},
+  {n:"I",  name:"The Magician",        up:"The tools are already on the table. Stop waiting for a better table.", rev:"You are performing the work instead of doing it."},
+  {n:"II", name:"The High Priestess",  up:"The answer is behind the veil and you already know its shape.", rev:"A secret kept from yourself is still a secret."},
+  {n:"III",name:"The Empress",         up:"Something is growing that wants tending, not proving.", rev:"You have been feeding everything except the thing that feeds you."},
+  {n:"IV", name:"The Emperor",         up:"Draw the line. Nobody is coming to draw it for you.", rev:"A rigid frame is a cage with better manners."},
+  {n:"V",  name:"The Hierophant",      up:"The old rule is still in the building. Obey it or leave it, but do not pretend it is not there.", rev:"You are quoting a rule that was never written down."},
+  {n:"VI", name:"The Lovers",          up:"Two true things are asking. That is why it hurts.", rev:"You keep choosing by not choosing, which chooses for you."},
+  {n:"VII",name:"The Chariot",         up:"Hold the tension and move anyway.", rev:"You are steering with the brakes."},
+  {n:"VIII",name:"Strength",           up:"The soft hand is the strong one, and it is already on the animal.", rev:"You are using force on something that needed patience."},
+  {n:"IX", name:"The Hermit",          up:"Go down. The lamp only works at this depth.", rev:"Alone is useful. Isolated is a place you are hiding in."},
+  {n:"X",  name:"Wheel of Fortune",    up:"Something you did not do is deciding this. Stop arguing with the wheel.", rev:"You are trying to stop a turn that has already begun."},
+  {n:"XI", name:"Justice",             up:"The scale is not asking how you felt. It is asking what you did.", rev:"A ledger is being balanced, and it includes you."},
+  {n:"XII",name:"The Hanged Man",      up:"Hang still. The view changes because you did.", rev:"Suspension is not the same as surrender. Choose which one this is."},
+  {n:"XIII",name:"Death",              up:"This is a door, not a wall.", rev:"You are holding a door that already shut."},
+  {n:"XIV",name:"Temperance",          up:"Two cups, one stream. Pour carefully.", rev:"All of one thing is not balance."},
+  {n:"XV", name:"The Devil",           up:"The chain is loose. You have not looked at the hook.", rev:"You are starting to see the chain for what it is."},
+  {n:"XVI",name:"The Tower",           up:"Let it come down. Do not catch the bricks.", rev:"The fall is already over. You are still standing in the rubble."},
+  {n:"XVII",name:"The Star",           up:"Hope is a practice, not a mood.", rev:"You are looking up and refusing to see anything."},
+  {n:"XVIII",name:"The Moon",          up:"Not everything in the water is a threat. Some of it is you.", rev:"The fog is lifting because you stopped walking into it."},
+  {n:"XIX",name:"The Sun",             up:"Say it plainly. Be seen. Nothing is waiting to punish that.", rev:"You are shading something that could just be in the light."},
+  {n:"XX", name:"Judgement",           up:"The call already came. You are debating the answer.", rev:"You are blocking out a voice you have heard clearly."},
+  {n:"XXI",name:"The World",           up:"It closes properly. Look at the finished thing before you turn.", rev:"One edge is still open and you know which one."}
+];
+
+const RANKS = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const SUIT_NAMES = {wands:'Wands', cups:'Cups', swords:'Swords', pentacles:'Pentacles'};
+const SUIT_ORDER = ['wands','cups','swords','pentacles'];
+const SUIT_MARK = {
+  wands:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 22V8"/><path d="M12 7l-3.4 4.6h6.8z" fill="currentColor" stroke="none"/></svg>',
+  cups:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 8h12a6 6 0 0 1-12 0z"/><path d="M12 14v5M8.5 19h7"/></svg>',
+  swords:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 2v20"/><path d="M7 7.5h10"/></svg>',
+  pentacles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><polygon points="12,3 20.4,9.3 17.2,19.2 6.8,19.2 3.6,9.3"/></svg>'
+};
+
+const MINOR = {
+  wands:[
+    {up:"A spark has landed in your hand. Start it before it cools.", rev:"The spark is there and you are smothering it with planning."},
+    {up:"One foot is out the door. Pick which one.", rev:"You are holding two paths open out of fear."},
+    {up:"The first edge of it is showing on the horizon.", rev:"The horizon you are watching is behind you."},
+    {up:"The foundation is stable and a little too comfortable.", rev:"You built a nice house and forgot the door."},
+    {up:"Everyone has a stick and the noise is not the point.", rev:"The fight is over. Stop rehearsing it."},
+    {up:"Word comes back. It is good, and you can take it.", rev:"You are winning something that does not matter."},
+    {up:"You are holding the high ground. Defend it once, not daily.", rev:"Nobody is attacking. You are just exhausted from watching."},
+    {up:"The clouds are going up whether you approve or not.", rev:"You are throwing the stick before the oven is ready."},
+    {up:"You have been hit and you are still standing. Let that be enough.", rev:"Paranoid is a tired kind of armored."},
+    {up:"You are carrying more than your share of a load that is not yours.", rev:"Put it down. The sky will not fall."},
+    {up:"A new idea arrives badly dressed. Read the letter anyway.", rev:"You are dismissing the news because of who brought it."},
+    {up:"It charges without checking. Ride it or be the fence.", rev:"Momentum with no direction is a tantrum with expensive shoes."},
+    {up:"The fire is held, not thrown. You are that steady.", rev:"You are burning to prove you can still be bright."},
+    {up:"The vision is already held in a shape. Lead or get out of its way.", rev:"You are commanding the room while the room has left."}
+  ],
+  cups:[
+    {up:"A cup is offered full and your hands are empty.", rev:"You are thirsty and standing next to the well."},
+    {up:"Two cups meeting. This is not a transaction.", rev:"One of the two has stopped filling."},
+    {up:"A table with room. Raise the glass and mean it.", rev:"You are celebrating something you already left."},
+    {up:"You have three and you are staring at the missing one.", rev:"Open your eyes. The cup is right next to your hand."},
+    {up:"The spill is real. Turn around, the others are still standing.", rev:"You are counting what is gone by choice."},
+    {up:"Someone from the old house is offering you a kindness.", rev:"You are asking the past to fix what it could not then."},
+    {up:"Many hands are offering and none of them are answers.", rev:"The haze is clearing and you are missing the fog."},
+    {up:"You are leaving a full cup. It took you this long.", rev:"You are walking out and walking back in the same motion."},
+    {up:"Enough, for now, and it is a strange feeling.", rev:"You are counting your comfort like a debt."},
+    {up:"The house is full. Let the warmth land.", rev:"A portrait of together, with nobody home in it."},
+    {up:"A feeling arrives before it has a name.", rev:"You are drowning in something you could just say out loud."},
+    {up:"You are being led by the heart and the horse is fast.", rev:"A mood is in the driver's seat."},
+    {up:"The water is held. You feel it all and you do not spill.", rev:"You are absorbing everyone's storm and calling it empathy."},
+    {up:"The tide is calm because you are in it.", rev:"You are managing the surface while the deep is in trouble."}
+  ],
+  swords:[
+    {up:"One clean cut. Say the true thing now.", rev:"You are swinging at the air hoping someone flinches."},
+    {up:"Two choices, blindfold on, blade crossed.", rev:"The blindfold has been off for a while."},
+    {up:"The break is real. Let it hurt before you translate it.", rev:"The wound is healing and you keep picking the scab."},
+    {up:"Rest is the work today.", rev:"You are resting the way a held breath rests."},
+    {up:"Someone wins. It costs more than the win is worth.", rev:"You are leaving the table and still taking the blame."},
+    {up:"The boat is moving. The shore looks smaller now.", rev:"You packed and did not go."},
+    {up:"Someone is being quietly clever, possibly you.", rev:"The trick is in the open now."},
+    {up:"You are tied up with words. Nobody tied you.", rev:"The gag is loosening. Use your voice."},
+    {up:"The night is long and the thought is louder than the truth.", rev:"Look up. It is only the dark, not the danger."},
+    {up:"It ends badly and then it ends.", rev:"The end happened. You are only restaging it."},
+    {up:"You are watching everything and saying little.", rev:"All that watching is becoming its own kind of lie."},
+    {up:"Straight at the problem. No brakes, no turn.", rev:"You are riding at the wrong windmill."},
+    {up:"The mind is clear and it is not sharp to hurt.", rev:"Cold clarity can be a hiding place."},
+    {up:"You have the authority of a settled mind. Use it once, precisely.", rev:"You are ruling from a chair nobody gave you."}
+  ],
+  pentacles:[
+    {up:"Something real is offered. It has a weight to it.", rev:"The chance is on the table and you are looking at the ceiling."},
+    {up:"You are juggling and you are actually pretty good at it.", rev:"The juggling is hiding a question of which one you drop."},
+    {up:"The work is good because the work is shared.", rev:"You are building alone and calling it standards."},
+    {up:"Hold on. But check your grip.", rev:"You have been keeping instead of having."},
+    {up:"You are out in the cold and there is a door lit behind you.", rev:"You are looking in through a window you could knock on."},
+    {up:"Give or take. Both are the same motion.", rev:"The ledger is unbalanced and the strings are visible."},
+    {up:"You planted a while ago. Look at the growth, not the waiting.", rev:"The harvest is late and you are calling it failure."},
+    {up:"Do the next one, and the next one, and the next one.", rev:"You are polishing one thing to avoid finishing it."},
+    {up:"You have made something of your own and you can stand in it.", rev:"You are rich on paper and broke in the room."},
+    {up:"The house holds. Generations of effort sit under your feet.", rev:"The inheritance is contested. That is part of the story."},
+    {up:"A new craft, badly at first, and that is the correct way.", rev:"You are reading about it instead of doing it badly first."},
+    {up:"Slow and certain. Arrives without drama.", rev:"Stuck. The tool is not the problem."},
+    {up:"The earth is warm because you tend it.", rev:"You have given everything to a house that does not thank you."},
+    {up:"You are the ground other people stand on.", rev:"You are guarding gold you never spend."}
+  ]
+};
+
+const SPREADS = {
+  1:{ name:'The Draw', pos:[
+    {name:'The Draw', ask:"What is the one thing in front of you?"}
+  ]},
+  3:{ name:'The Line', pos:[
+    {name:'What you carry in', ask:"What are you walking in with that nobody asked about?"},
+    {name:'What meets you',   ask:"What is actually there, not what you expected?"},
+    {name:'The thread out',   ask:"Where does this go if you follow it one more step?"}
+  ]},
+  5:{ name:'The Eye', pos:[
+    {name:'What is buried',        ask:"What have you stopped saying out loud?"},
+    {name:'What is withheld',      ask:"Who is holding their side back, and why?"},
+    {name:'What sees you',         ask:"What is watching that you pretend is not there?"},
+    {name:'What you are offering', ask:"What are you handing over that you think is free?"},
+    {name:'Where it goes',         ask:"If nothing changes, what does this look like in a year?"}
+  ]},
+  7:{ name:'The Ouroboros', pos:[
+    {name:'The tail',              ask:"What is ending, even if you refuse to call it over?"},
+    {name:'What returns',          ask:"What keeps coming back to you in a different costume?"},
+    {name:'The loop',              ask:"What is the mechanism that brings you here again?"},
+    {name:'The mouth',             ask:"What is it eating? What does it cost to keep it fed?"},
+    {name:'What you bring in',     ask:"What do you add to the circle that is not yours?"},
+    {name:'What breaks the circle',ask:"What would have to be true for this to stop repeating?"},
+    {name:'The next turn',         ask:"What do you carry out, and what do you leave?"}
+  ]}
+};
+
+const BACK_SIGIL = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor">'
+  + '<circle cx="50" cy="50" r="33" stroke-width=".9"/>'
+  + '<circle cx="50" cy="50" r="41" stroke-width=".4" stroke-dasharray="2 5"/>'
+  + '<path d="M20 50 Q50 25 80 50 Q50 75 20 50 Z" stroke-width="1"/>'
+  + '<circle cx="50" cy="50" r="7" stroke-width=".9"/>'
+  + '<circle cx="50" cy="50" r="2.2" fill="currentColor" stroke="none"/></svg>';
+
+/* =========================================================
+   STARTER DECK — IDs matched against YouTube search listings
+   on 2026-12-29. Playback still needs checking on a real device.
+   ========================================================= */
+const STARTER = [
+  { artist:"Brother Ali",      title:"Own Light (What Hearts Are For)",     videoId:"04bp4bG6Zhk" },
+  { artist:"Cocteau Twins",    title:"Cherry-Coloured Funk",                videoId:"PbbUeLkZt74" },
+  { artist:"Ghost",            title:"Cirice",                              videoId:"-0Ao4t_fe0I" },
+  { artist:"Deftones",         title:"Change (In the House of Flies)",      videoId:"WPpDyIJdasg" },
+  { artist:"Tool",             title:"Lateralus",                           videoId:"Y7JG63IuaWs" },
+  { artist:"Nine Inch Nails",  title:"Hurt",                                videoId:"ZHd5f_HkT44" },
+  { artist:"Portishead",       title:"Roads",                               videoId:"7nxWP9BhI7w" },
+  { artist:"Massive Attack",   title:"Teardrop",                            videoId:"u7K72X4eo_s" }
+];
+
+/* =========================================================
+   UTIL
+   ========================================================= */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function fnv(s){
+  let h = 0x811c9dc5;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function rndInt(n){
+  if(n <= 1) return 0;
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(4294967296 / n) * n;
+  let v;
+  do { crypto.getRandomValues(buf); v = buf[0]; } while(v >= limit);
+  return v % n;
+}
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function numerology(s){
+  let sum = 0;
+  for(const ch of String(s).toUpperCase()){
+    const c = ch.charCodeAt(0);
+    if(c >= 65 && c <= 90) sum += (c - 64);
+  }
+  let red = sum;
+  while(red > 9 && red !== 11 && red !== 22 && red !== 33){
+    red = String(red).split('').reduce((a,b)=> a + Number(b), 0);
+  }
+  return {sum, red};
+}
+const store = {
+  get(k, fallback){
+    try{ const v = localStorage.getItem(k); return v === null ? fallback : JSON.parse(v); }
+    catch(e){ return fallback; }
+  },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ saveFailed(); } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){ saveFailed(); } }
+};
+function saveFailed(){
+  const box = document.querySelector('#saveWarn');
+  if(box) return;
+  const d = document.createElement('div');
+  d.id = 'saveWarn'; d.className = 'err';
+  d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:300;background:#1d0f0e';
+  d.textContent = 'Saving failed: this browser refused to store data. Go to Config and tap Export config before closing.';
+  document.body.appendChild(d);
+}
+function testStorage(){
+  try{ localStorage.setItem('__iye','1'); localStorage.removeItem('__iye'); return true; }
+  catch(e){ return false; }
+}
+
+/* =========================================================
+   CARD MAPPING
+   ========================================================= */
+function cardFor(track){
+  const key = (track.title || '') + '|' + (track.artist || '');
+  const h = fnv(key);
+  const idx = h % 78;
+  let card;
+  if(idx < 22){
+    const m = MAJORS[idx];
+    card = { major:true, name:m.name, up:m.up, rev:m.rev, suit:null, rank:null, numeral:m.n };
+  } else {
+    const n = idx - 22;
+    const s = Math.floor(n / 14);
+    const r = n % 14;
+    const suit = SUIT_ORDER[s];
+    const mm = MINOR[suit][r];
+    card = { major:false, suit:suit, rank:r, name:RANKS[r] + ' of ' + SUIT_NAMES[suit], up:mm.up, rev:mm.rev, numeral:'' };
+  }
+  card.sigil = sigilSVG(h);
+  card.num = numerology(key);
+  card.hash = h;
+  return card;
+}
+
+function sigilSVG(h){
+  const r = mulberry32(h);
+  const n = 4 + Math.floor(r() * 3);
+  const pts = [];
+  for(let i=0;i<n;i++){
+    const a = (i / n) * Math.PI * 2 + (r() - 0.5) * 0.7;
+    const rad = 39 + (r() - 0.5) * 8;
+    pts.push((50 + Math.cos(a) * rad).toFixed(1) + ',' + (50 + Math.sin(a) * rad).toFixed(1));
+  }
+  const da = r() * Math.PI * 2;
+  return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor">'
+    + '<circle cx="50" cy="50" r="46" stroke-width=".6"/>'
+    + '<polyline points="' + pts.join(' ') + '" stroke-width="1.1" stroke-linejoin="round"/>'
+    + '<circle cx="50" cy="50" r="16" stroke-width=".7"/>'
+    + '<circle cx="' + (50 + Math.cos(da) * 25).toFixed(1) + '" cy="' + (50 + Math.sin(da) * 25).toFixed(1) + '" r="2.2" fill="currentColor" stroke="none"/>'
+    + '</svg>';
+}
+
+function cardArt(card){
+  if(card.major) return '<div class="cf-art"><span style="display:block;width:100%">' + card.sigil + '</span></div>';
+  const mark = SUIT_MARK[card.suit];
+  if(card.rank < 10){
+    let pips = '';
+    for(let i=0;i<card.rank+1;i++) pips += mark;
+    return '<div class="cf-art"><div class="pips">' + pips + '</div></div>';
+  }
+  let bars = '';
+  for(let i=0;i<card.rank-9;i++) bars += '<i></i>';
+  return '<div class="cf-art"><div style="display:flex;flex-direction:column;align-items:center">'
+    + '<span style="display:block;width:56px">' + mark + '</span>'
+    + '<div class="bars">' + bars + '</div></div></div>';
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  tracks: [], source:'starter', key:'', journal:[], spread:1,
+  current:null, entry:null,
+  playlistId:'', mix: [], mixName:'Untitled mix',
+  clientId:'', token:null,
+  player: { ids:[], titles:[], pos:0 }
+};
+const K = {
+  tracks:'iye.tracks.v5', source:'iye.source.v5', key:'iye.key.v5', journal:'iye.journal.v5',
+  spread:'iye.spread.v5', onboarded:'iye.onboarded.v5', playlist:'iye.playlist.v5',
+  mix:'iye.mix.v5', mixName:'iye.mixname.v5', client:'iye.client.v5'
+};
+
+function load(){
+  state.tracks   = store.get(K.tracks, null) || STARTER.slice();
+  state.source   = store.get(K.source, 'starter');
+  state.key      = store.get(K.key, '') || '';
+  state.journal  = store.get(K.journal, []) || [];
+  state.spread   = store.get(K.spread, 1) || 1;
+  state.playlistId = store.get(K.playlist, '') || '';
+  state.mix      = store.get(K.mix, []) || [];
+  state.mixName  = store.get(K.mixName, 'Untitled mix') || 'Untitled mix';
+  state.clientId = store.get(K.client, '') || '';
+  /* a stored starter deck from an older version has no video IDs — refresh it */
+  if(state.source === 'starter' && !state.tracks.some(t => t.videoId)){
+    state.tracks = STARTER.slice();
+  }
+}
+function saveDeck(){ store.set(K.tracks, state.tracks); store.set(K.source, state.source); }
+function saveMix(){ store.set(K.mix, state.mix); store.set(K.mixName, state.mixName); }
+
+/* =========================================================
+   IN-PAGE PLAYER — YouTube embed, no popup, no key
+   ========================================================= */
+const MAX_IDS = 50;
+
+function trackSearchUrl(t){
+  return 'https://www.youtube.com/results?search_query=' +
+    encodeURIComponent(((t.artist || '') + ' ' + (t.title || '')).trim());
+}
+function trackWatchUrl(t){
+  return t.videoId ? ('https://www.youtube.com/watch?v=' + encodeURIComponent(t.videoId)) : trackSearchUrl(t);
+}
+function label(t){ return (t.artist ? t.artist + ' / ' : '') + (t.title || ''); }
+
+function embedUrl(ids, startIndex){
+  const idx = Math.max(0, Math.min(startIndex || 0, ids.length - 1));
+  const first = ids[idx];
+  const rest = ids.slice(idx + 1).concat(ids.slice(0, idx)).slice(0, MAX_IDS - 1);
+  let url = 'https://www.youtube.com/embed/' + encodeURIComponent(first) +
+            '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+  if(rest.length) url += '&playlist=' + rest.map(encodeURIComponent).join(',');
+  return url;
+}
+
+function watchVideosUrl(ids){
+  return 'https://www.youtube.com/watch_videos?video_ids=' + ids.map(encodeURIComponent).join(',');
+}
+
+function openPlayer(tracks, startIndex){
+  const list = (tracks || []).filter(t => t && t.videoId);
+  if(!list.length) return { ok:false, reason:'no ids' };
+  const ids = list.map(t => t.videoId).slice(0, MAX_IDS);
+  state.player.ids = ids;
+  state.player.titles = list.map(t => label(t)).slice(0, MAX_IDS);
+  state.player.pos = Math.min(startIndex || 0, list.length - 1);
+
+  $('#ytFrame').src = embedUrl(ids, state.player.pos);
+  $('#playerOpen').href = watchVideosUrl(ids);
+  $('#playerPanel').style.display = 'block';
+  $('#playerTitle').textContent = 'Now playing · ' + ids.length + ' song' + (ids.length === 1 ? '' : 's');
+  $('#playerNow').innerHTML = '<b>' + esc(state.player.titles[state.player.pos] || '') + '</b>' +
+    (ids.length > 1 ? ' — followed by ' + (ids.length - 1) + ' more in the order they were drawn.' : '');
+  goView('table');
+  $('#playerPanel').scrollIntoView({behavior:'smooth', block:'start'});
+  return { ok:true, count:ids.length };
+}
+
+function playCurrentDraw(){
+  if(!state.current || !state.current.length) return;
+  const tracks = state.current.map(d => d.track);
+  const msg = $('#playMsg');
+  msg.innerHTML = '';
+  const have = tracks.filter(t => t.videoId).length;
+  if(!have){
+    window.open(trackWatchUrl(tracks[0]), '_blank');
+    msg.innerHTML = '<div class="warn">These songs have no video link in the deck. Opened a search for the first one. ' +
+      'Paste YouTube links, import a CSV, or add a key and press <b>Find missing links</b> on the Deck tab.</div>';
+    return;
+  }
+  openPlayer(tracks, 0);
+  if(have < tracks.length){
+    msg.innerHTML = '<div class="ok">' + have + ' of ' + tracks.length + ' songs loaded in the player. ' +
+      (tracks.length - have) + ' had no video link and were left out.</div>';
+  }
+}
+
+function playTrackIndex(i){
+  if(!state.current) return;
+  const d = state.current[i];
+  if(!d) return;
+  const list = state.current.map(x => x.track);
+  const ok = openPlayer(list, i);
+  if(!ok.ok && d.track) window.open(trackWatchUrl(d.track), '_blank');
+}
+
+$('#btnPlayDraw').addEventListener('click', playCurrentDraw);
+
+$('#playerClose').addEventListener('click', () => {
+  $('#ytFrame').src = '';
+  $('#playerPanel').style.display = 'none';
+  state.player.ids = [];
+});
+
+$('#btnPlayDeck').addEventListener('click', () => {
+  const msg = $('#deckMsg');
+  msg.innerHTML = '';
+  const have = state.tracks.filter(t => t.videoId).length;
+  if(!have){
+    msg.innerHTML = '<div class="err">No song in this deck has a video link yet. Paste YouTube links, import a CSV, ' +
+      'or add a key and press <b>Find missing links</b>.</div>';
+    return;
+  }
+  openPlayer(state.tracks, 0);
+  const skipped = state.tracks.length - have;
+  msg.innerHTML = '<div class="ok">' + Math.min(have, MAX_IDS) + ' songs loaded in the player' +
+    (have > MAX_IDS ? ' (first ' + MAX_IDS + ' — the embed caps there)' : '') +
+    (skipped ? ' · ' + skipped + ' without links were left out' : '') + '.</div>';
+});
+
+$('#btnPlayMix').addEventListener('click', () => {
+  const have = state.mix.filter(t => t.videoId).length;
+  if(!have){
+    $('#mixMsg').innerHTML = '<div class="err">' + (state.mix.length ? 'No song in this mix has a video link. Add songs with their YouTube links.' : 'The mix is empty. Add a song first.') + '</div>';
+    $('#mixMsg').scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  $('#mixMsg').innerHTML = '';
+  openPlayer(state.mix, 0);
+});
+
+/* =========================================================
+   NAV
+   ========================================================= */
+function goView(name){
+  $$('#nav button').forEach(x => x.classList.toggle('on', x.dataset.view === name));
+  $$('.view').forEach(v => v.classList.remove('on'));
+  $('#view-' + name).classList.add('on');
+  if(name === 'journal') renderJournal($('#jSearch').value);
+  if(name === 'deck') renderDeckStats();
+  if(name === 'mix') renderMix();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-view]');
+  if(!b) return;
+  goView(b.dataset.view);
+});
+
+/* =========================================================
+   DECK VIEW
+   ========================================================= */
+$('#impTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-imp]');
+  if(!b) return;
+  openImpTab(b.dataset.imp);
+});
+function openImpTab(name){
+  $$('#impTabs button').forEach(x => x.classList.toggle('on', x.dataset.imp === name));
+  $$('.imp-pane').forEach(p => p.classList.remove('on'));
+  $('#imp-' + name).classList.add('on');
+}
+
+function renderDeckStats(){
+  $('#dCount').textContent = state.tracks.length;
+  const set = new Set(state.tracks.map(t => cardFor(t).name));
+  $('#dCards').textContent = set.size;
+  const withIds = state.tracks.filter(t => t.videoId).length;
+  $('#dSource').textContent = withIds + ' / ' + state.tracks.length;
+  renderDeckStrip();
+}
+function renderDeckStrip(){
+  const names = { starter:'Starter deck', paste:'Pasted list', file:'Imported file', api:'YouTube playlist' };
+  const isStarter = state.source === 'starter';
+  $('#stripName').textContent = names[state.source] || state.source;
+  $('#stripCount').textContent = state.tracks.length;
+  $('#deckStrip').style.borderColor = isStarter ? 'rgba(201,162,77,.22)' : 'rgba(201,162,77,.5)';
+  $('#btnConnect').textContent = isStarter ? 'Connect your playlist' : 'Change deck';
+}
+
+$('#btnConnect').addEventListener('click', () => goView('deck'));
+
+$('#btnClearDeck').addEventListener('click', () => {
+  state.tracks = STARTER.slice();
+  state.source = 'starter';
+  saveDeck();
+  renderDeckStats();
+  const p = $('#mapPanel'); if(p) p.remove();
+});
+
+function bindDeck(tracks, source, pid){
+  $('#notice').innerHTML = '';
+  state.tracks = tracks;
+  state.source = source;
+  if(pid){ state.playlistId = pid; store.set(K.playlist, pid); }
+  saveDeck();
+  renderDeckStats();
+  const p = $('#mapPanel'); if(p) p.remove();
+  $('#cards').innerHTML = '';
+  $('#reading').classList.remove('on');
+  $('#btnFlipAll').style.display = 'none';
+  goView('table');
+}
+
+/* --- paste --- */
+$('#btnBindPaste').addEventListener('click', () => {
+  const tracks = parseList($('#pasteBox').value);
+  if(!tracks.length){ $('#pasteMsg').innerHTML = '<div class="err">Nothing to bind. Paste at least one song, one per line.</div>'; return; }
+  $('#pasteMsg').innerHTML = '';
+  bindDeck(tracks, 'paste');
+  $('#pasteBox').value = '';
+});
+
+function videoIdFrom(s){
+  const m = String(s).match(/(?:v=|\/live\/|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
+function parseList(text){
+  const rows = [];
+  for(const raw of String(text || '').split(/\r?\n/)){
+    const line = raw.trim();
+    if(!line) continue;
+    const vid = videoIdFrom(line);
+    const parts = line.split(/\s+[-\u2013\u2014]\s+/);
+    if(parts.length >= 2){
+      rows.push({ artist:parts[0].trim(), title:parts.slice(1).join(' - ').trim(), videoId:vid });
+    } else if(line.indexOf(',') > -1){
+      const c = line.split(',');
+      if(c.length === 2) rows.push({ artist:c[0].trim(), title:c[1].trim(), videoId:vid });
+      else rows.push({ artist:'', title:line, videoId:vid });
+    } else {
+      rows.push({ artist:'', title:line, videoId:vid });
+    }
+  }
+  return rows;
+}
+
+/* =========================================================
+   CSV / TAKE-OUT IMPORT
+   ========================================================= */
+function parseCsvRows(text){
+  const s = String(text || '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+  for(let i=0;i<s.length;i++){
+    const ch = s[i];
+    if(inQ){
+      if(ch === '"'){
+        if(s[i+1] === '"'){ cur += '"'; i++; } else inQ = false;
+      } else cur += ch;
+    } else {
+      if(ch === '"') inQ = true;
+      else if(ch === ','){ row.push(cur); cur = ''; }
+      else if(ch === '\n'){ row.push(cur); cur = ''; rows.push(row); row = []; }
+      else if(ch === '\r'){ /* ignore */ }
+      else cur += ch;
+    }
+  }
+  if(cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function tracksFromCsv(text){
+  const rows = parseCsvRows(text).filter(r => r.some(c => String(c).trim() !== ''));
+  if(!rows.length) return [];
+
+  let header = null, headerRow = -1;
+  for(let i=0;i<Math.min(rows.length, 4);i++){
+    const low = rows[i].map(c => String(c).trim().toLowerCase());
+    if(low.some(c => /(^|\b)(title|video\s*id|videoid|name|song|track)\b/.test(c))){ header = low; headerRow = i; break; }
+  }
+
+  const out = [];
+  if(header){
+    const find = re => header.findIndex(c => re.test(c));
+    const tCol = find(/title|song|track|name/);
+    const vCol = find(/video\s*id|videoid/);
+    const aCol = find(/artist|channel|uploader|author/);
+    const uCol = find(/url|link/);
+    for(let i=headerRow+1;i<rows.length;i++){
+      const r = rows[i];
+      let title = tCol > -1 ? String(r[tCol] || '').trim() : '';
+      let artist = aCol > -1 ? String(r[aCol] || '').trim() : '';
+      let vid = vCol > -1 ? String(r[vCol] || '').trim() : '';
+      if(!vid && uCol > -1) vid = videoIdFrom(r[uCol]);
+      if(!vid){
+        for(const c of r){ const v = videoIdFrom(c); if(v){ vid = v; break; } }
+      }
+      if(!title && !vid) continue;
+      out.push({ artist: artist, title: title, videoId: vid });
+    }
+  } else {
+    for(const r of rows){
+      let vid = '', best = '';
+      for(const c of r){
+        const v = videoIdFrom(c);
+        if(v && !vid) vid = v;
+        const s = String(c || '').trim();
+        if(s.length > best.length) best = s;
+      }
+      const title = (best === vid) ? '' : best;
+      if(!title && !vid) continue;
+      out.push({ artist:'', title:title, videoId:vid });
+    }
+  }
+  return out.filter(t => t.title || t.videoId);
+}
+
+/* =========================================================
+   TITLE LOOKUP (Take-out CSVs carry IDs only)
+   ========================================================= */
+async function fetchWithTimeout(url, ms){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms || 9000);
+  try{ return await fetch(url, { signal: ctrl.signal }); }
+  finally { clearTimeout(t); }
+}
+
+async function resolveMissingTitles(tracks, onProgress){
+  const need = tracks.filter(t => !t.title && t.videoId).slice(0, 200);
+  if(!need.length) return { total:0, ok:0 };
+  let ok = 0, done = 0;
+  for(const t of need){
+    try{
+      const res = await fetchWithTimeout('https://noembed.com/embed?url=' +
+        encodeURIComponent('https://www.youtube.com/watch?v=' + t.videoId), 8000);
+      if(res.ok){
+        const d = await res.json();
+        if(d && d.title){
+          t.title = String(d.title);
+          if(!t.artist && d.author_name) t.artist = String(d.author_name).replace(/ - Topic$/, '');
+          ok++;
+        }
+      }
+    }catch(e){ /* keep going */ }
+    done++;
+    if(onProgress) onProgress(done, need.length, ok);
+    if(done >= 6 && ok === 0) break;
+  }
+  return { total:need.length, ok:ok };
+}
+
+/* lookup a missing video ID by searching, using the API key */
+async function resolveVideoId(artist, title){
+  if(!state.key) return '';
+  const q = [artist, title].filter(Boolean).join(' ');
+  const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q='
+    + encodeURIComponent(q) + '&key=' + encodeURIComponent(state.key);
+  state.lookupError = '';
+  try{
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data.error){ state.lookupError = data.error.message || 'API error'; return ''; }
+    const it = data.items && data.items[0];
+    return it && it.id && it.id.videoId ? it.id.videoId : '';
+  }catch(e){ state.lookupError = 'Could not reach YouTube.'; return ''; }
+}
+
+/* button: fill in missing video IDs with the key */
+(function(){
+  const btn = document.createElement('button');
+  btn.className = 'btn sm';
+  btn.id = 'btnFindLinks';
+  btn.textContent = 'Find missing links';
+  btn.style.marginTop = '12px';
+  $('#view-deck').querySelector('.panel').appendChild(btn);
+  btn.addEventListener('click', async () => {
+    const msg = $('#deckMsg');
+    msg.innerHTML = '';
+    if(!state.key){
+      msg.innerHTML = '<div class="err">This needs the YouTube API key. Add it in the key tab below, then press this again. ' +
+        'Each search costs quota — a free key gives about 100 a day.</div>';
+      return;
+    }
+    const missing = state.tracks.filter(t => !t.videoId && t.title);
+    if(!missing.length){
+      msg.innerHTML = '<div class="ok">Every song in the deck already has a link.</div>';
+      return;
+    }
+    const batch = missing.slice(0, 100);
+    btn.disabled = true; btn.textContent = 'Searching…';
+    let found = 0, done = 0, failed = '';
+    for(const t of batch){
+      const id = await resolveVideoId(t.artist, t.title);
+      if(id){ t.videoId = id; found++; }
+      else if(state.lookupError){ failed = state.lookupError; break; }
+      done++;
+      msg.innerHTML = '<div class="ok">Searching… ' + done + '/' + batch.length + ' · ' + found + ' links found</div>';
+    }
+    saveDeck();
+    renderDeckStats();
+    btn.disabled = false; btn.textContent = 'Find missing links';
+    msg.innerHTML = '<div class="ok">' + found + ' links found and saved. ' +
+      (missing.length > batch.length ? (missing.length - batch.length) + ' were left for next time (quota).' : '') +
+      '</div>';
+    if(failed) msg.innerHTML = '<div class="err">Search stopped after ' + found + ' links: ' + esc(failed.replace(/<[^>]*>/g,'')) + ' Check the key, or try again tomorrow if the quota is used up.</div>';
+  });
+})();
+
+$('#fileIn').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const msg = $('#fileMsg');
+  msg.innerHTML = '';
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const text = String(reader.result || '');
+    let tracks = [];
+    const name = (f.name || '').toLowerCase();
+    try{
+      if(/\.json$/.test(name)){
+        const data = JSON.parse(text);
+        const cfg = data && data.config ? data.config : data;
+        const arr = Array.isArray(cfg) ? cfg : (cfg.tracks || []);
+        tracks = arr.map(x => typeof x === 'string'
+          ? { artist:'', title:x, videoId:'' }
+          : { artist:x.artist || x.channel || '', title:x.title || x.name || '', videoId:x.videoId || '' }
+        ).filter(x => x.title || x.videoId);
+      } else if(/\.csv$/.test(name)){
+        tracks = tracksFromCsv(text);
+      } else {
+        tracks = parseList(text);
+      }
+    }catch(err){
+      msg.innerHTML = '<div class="err">That file could not be read. If it is a .json file, check it is the app\'s own export.</div>';
+      e.target.value = '';
+      return;
+    }
+
+    if(!tracks.length){
+      msg.innerHTML = '<div class="err">No songs found in that file. Check the column names — there should be a Title or Video ID column, or one song per line for plain text.</div>';
+      e.target.value = '';
+      return;
+    }
+
+    const missing = tracks.filter(t => !t.title && t.videoId);
+    if(missing.length){
+      msg.innerHTML = '<div class="ok" id="lookupMsg">' + tracks.length + ' rows read · looking up ' +
+        missing.length + ' titles…</div>';
+      const res = await resolveMissingTitles(tracks, (done, total, ok) => {
+        const el = $('#lookupMsg');
+        if(el) el.textContent = tracks.length + ' rows read · looking up titles… ' + done + '/' + total +
+          (ok ? ' (' + ok + ' found)' : '');
+      });
+      let unresolved = 0;
+      tracks.forEach(t => { if(!t.title){ t.title = t.videoId; unresolved++; } });
+      msg.innerHTML = '<div class="ok">' + tracks.length + ' songs bound from the file.' +
+        (res.ok ? ' ' + res.ok + ' titles looked up.' : '') +
+        (unresolved ? ' ' + unresolved + ' had no title — they are shown as their video ID.' : '') + '</div>';
+    }
+
+    tracks.forEach(t => {
+      if(!t.title) t.title = t.videoId || 'untitled';
+      t.title = String(t.title).trim();
+      if(t.artist) t.artist = String(t.artist).trim();
+    });
+
+    bindDeck(tracks, 'file');
+    const untitled = tracks.filter(t => t.videoId && t.title === t.videoId).length;
+    $('#notice').innerHTML = '<div class="' + (untitled ? 'warn' : 'ok') + '">' + tracks.length + ' songs bound from the file.' +
+      (untitled ? ' ' + untitled + ' had no title and show as their video ID. Import again when online to retry.' : '') + '</div>';
+    e.target.value = '';
+  };
+  reader.onerror = () => {
+    msg.innerHTML = '<div class="err">That file could not be opened.</div>';
+    e.target.value = '';
+  };
+  reader.readAsText(f);
+});
+
+/* =========================================================
+   YOUTUBE API ROUTE
+   ========================================================= */
+function extractPlaylistId(input){
+  let s = String(input || '').trim();
+  if(!s) return { id:'', err:'empty' };
+  try{ s = decodeURIComponent(s); }catch(e){}
+  let m = s.match(/[?&]list=([A-Za-z0-9_-]+)/);
+  let id = m ? m[1] : '';
+  if(!id && /^[A-Za-z0-9_-]{10,}$/.test(s)) id = s;
+  if(!id) return { id:'', err:'no-list' };
+  if(id.length < 20) return { id:id, err:'short', len:id.length };
+  return { id:id, err:'' };
+}
+
+async function fetchPlaylistApi(id, key){
+  const out = [];
+  let token = '';
+  let guard = 0;
+  do {
+    const url = 'https://www.googleapis.com/youtube/v3/playlistItems'
+      + '?part=snippet&maxResults=50'
+      + '&playlistId=' + encodeURIComponent(id)
+      + '&key=' + encodeURIComponent(key)
+      + (token ? '&pageToken=' + encodeURIComponent(token) : '');
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data.error) throw new Error(data.error.message || 'API error');
+    for(const it of (data.items || [])){
+      const s = it.snippet;
+      if(!s) continue;
+      if(s.title === 'Deleted video' || s.title === 'Private video') continue;
+      let artist = (s.videoOwnerChannelTitle || '').replace(/ - Topic$/, '');
+      let title = s.title || '';
+      if(!artist && title.indexOf(' - ') > -1){
+        const parts = title.split(' - ');
+        artist = parts[0];
+        title = parts.slice(1).join(' - ');
+      }
+      const videoId = (s.resourceId && s.resourceId.videoId) || '';
+      out.push({ artist: artist, title: title, videoId: videoId });
+    }
+    token = data.nextPageToken || '';
+    guard++;
+  } while(token && guard < 40);
+  return out;
+}
+
+$('#btnBindApi').addEventListener('click', async () => {
+  const msg = $('#apiMsg');
+  msg.innerHTML = '';
+  const parsed = extractPlaylistId($('#apiUrl').value);
+  const key = $('#apiKey').value.trim();
+  if(!parsed.id){ msg.innerHTML = '<div class="err">That does not look like a playlist link or ID.</div>'; return; }
+  if(!key){ msg.innerHTML = '<div class="err">A key is needed for this route. Paste songs or import a file to skip it.</div>'; return; }
+  if(parsed.err === 'short'){
+    msg.innerHTML = '<div class="warn">That playlist ID is <b>' + parsed.id.length + ' characters</b>. A standard one is 34, so it may be cut off. Trying anyway…</div>';
+  }
+  const btn = $('#btnBindApi');
+  btn.disabled = true; btn.textContent = 'Binding…';
+  try{
+    const tracks = await fetchPlaylistApi(parsed.id, key);
+    if(!tracks.length) throw new Error('No songs came back from that playlist.');
+    state.key = key;
+    store.set(K.key, key);
+    bindDeck(tracks, 'api', parsed.id);
+    msg.innerHTML = '<div class="ok">' + tracks.length + ' songs bound from the full playlist.</div>';
+    $('#apiUrl').value = '';
+  }catch(e){
+    msg.innerHTML = '<div class="err">' + esc(e.message || 'The request failed.') + '</div>';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Bind this deck';
+  }
+});
+
+/* =========================================================
+   SPREAD SELECTOR
+   ========================================================= */
+(function buildSpreads(){
+  const wrap = $('#spreads');
+  [1,3,5,7].forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.n = n;
+    b.textContent = n === 1 ? 'One' : (n === 3 ? 'Three' : (n === 5 ? 'Five' : 'Seven'));
+    if(n === state.spread) b.classList.add('on');
+    b.addEventListener('click', () => {
+      state.spread = n;
+      store.set(K.spread, n);
+      $$('#spreads button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      $('#spreadName').innerHTML = SPREADS[n].name + ' &nbsp;·&nbsp; ' + SPREADS[n].pos.length + ' cards';
+    });
+    wrap.appendChild(b);
+  });
+  const cur = SPREADS[state.spread] || SPREADS[1];
+  $('#spreadName').innerHTML = cur.name + ' &nbsp;·&nbsp; ' + cur.pos.length + ' cards';
+})();
+
+/* =========================================================
+   DRAW
+   ========================================================= */
+$('#btnDraw').addEventListener('click', () => {
+  if(!state.tracks.length) return;
+  const n = Math.min(state.spread, state.tracks.length);
+  const pool = state.tracks.slice();
+  for(let i = pool.length - 1; i > 0; i--){
+    const j = rndInt(i + 1);
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  const drawn = pool.slice(0, n).map(t => ({
+    track: t, card: cardFor(t), reversed: rndInt(2) === 1, flipped: false
+  }));
+  state.current = drawn;
+  renderCards(drawn);
+  renderReading(drawn);
+  startEntry(drawn);
+  $('#reading').classList.remove('on');
+  $('#playMsg').innerHTML = '';
+  $('#btnFlipAll').style.display = n > 1 ? 'inline-block' : 'none';
+  $('#noteBox').value = '';
+  $('#cards').scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+function renderCards(drawn){
+  const box = $('#cards');
+  box.innerHTML = '';
+  const posNames = (SPREADS[drawn.length] || {pos:[]}).pos;
+  drawn.forEach((d, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'card';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', d.card.name + (d.reversed ? ', reversed' : ''));
+    btn.title = posNames[i] ? posNames[i].name : '';
+    btn.innerHTML =
+      '<div class="card-inner">' +
+        '<div class="face back">' + BACK_SIGIL + '</div>' +
+        '<div class="face front' + (d.reversed ? ' rev' : '') + '">' +
+          (d.reversed ? '<div class="revtag">reversed</div>' : '') +
+          '<div class="cf-num">' + esc(d.card.numeral) + '</div>' +
+          (d.card.major
+            ? '<div class="cf-art' + (d.reversed ? ' turned' : '') + '"><span style="display:block;width:64%">' + d.card.sigil + '</span></div>'
+            : cardArt(d.card)) +
+          '<div class="cf-name' + (d.card.name.length > 14 ? ' small' : '') + '">' + esc(d.card.name) + '</div>' +
+          '<div class="cf-track"><b>' + esc(d.track.artist || 'unknown') + '</b>' + esc(d.track.title) + '</div>' +
+        '</div>' +
+      '</div>';
+    btn.addEventListener('click', () => {
+      if(d.flipped) return;
+      d.flipped = true;
+      btn.classList.add('flipped');
+      revealReading();
+    });
+    box.appendChild(btn);
+    d.el = btn;
+  });
+}
+
+$('#btnFlipAll').addEventListener('click', () => {
+  if(!state.current) return;
+  state.current.forEach(d => {
+    if(!d.flipped){ d.flipped = true; if(d.el) d.el.classList.add('flipped'); }
+  });
+  revealReading();
+});
+
+function revealReading(){
+  if(!state.current) return;
+  if(state.current.every(d => d.flipped)){
+    $('#reading').classList.add('on');
+    $('#btnFlipAll').style.display = 'none';
+  }
+}
+
+function renderReading(drawn){
+  const list = $('#readList');
+  list.innerHTML = '';
+  const pos = (SPREADS[drawn.length] || {pos:[]}).pos;
+  drawn.forEach((d, i) => {
+    const p = pos[i] || {name:'card ' + (i+1), ask:''};
+    const div = document.createElement('div');
+    div.className = 'read-item';
+    div.innerHTML =
+      '<div class="read-pos">' + esc(p.name) + '</div>' +
+      '<div class="read-card">' + esc(d.card.name) + (d.reversed ? '<em>reversed</em>' : '') + '</div>' +
+      '<div class="read-song">' + esc((d.track.artist ? d.track.artist + ' / ' : '') + d.track.title) + '</div>' +
+      '<div class="read-line">' + esc(d.reversed ? d.card.rev : d.card.up) + '</div>' +
+      (p.ask ? '<div class="read-ask">' + esc(p.ask) + '</div>' : '') +
+      '<div class="read-meta">number <span>' + d.card.num.red + '</span> &nbsp;·&nbsp; sum <span>' + d.card.num.sum + '</span></div>' +
+      '<div class="read-actions">' +
+        '<button class="btn tiny playcard" data-i="' + i + '">▶ Play</button>' +
+        '<button class="btn tiny mixadd" data-i="' + i + '">+ Add to mix</button>' +
+      '</div>';
+    list.appendChild(div);
+  });
+  $$('#readList .mixadd').forEach(b => {
+    b.addEventListener('click', () => {
+      const d = state.current[Number(b.dataset.i)];
+      if(!d) return;
+      addToMix([{ artist:d.track.artist || '', title:d.track.title || '', videoId:d.track.videoId || '' }]);
+      b.textContent = 'Added';
+    });
+  });
+  $$('#readList .playcard').forEach(b => {
+    b.addEventListener('click', () => playTrackIndex(Number(b.dataset.i)));
+  });
+}
+
+/* =========================================================
+   MIX
+   ========================================================= */
+function addToMix(items){
+  items.forEach(it => {
+    if(!it.title) return;
+    if(state.mix.some(x => x.title === it.title && x.artist === it.artist)) return;
+    state.mix.push({ artist: it.artist || '', title: it.title, videoId: it.videoId || '' });
+  });
+  saveMix();
+  renderMix();
+}
+
+$('#btnMixAll').addEventListener('click', () => {
+  if(!state.current) return;
+  addToMix(state.current.map(d => ({
+    artist: d.track.artist || '', title: d.track.title || '', videoId: d.track.videoId || ''
+  })));
+  $('#btnMixAll').textContent = 'Sent to mix';
+  setTimeout(() => { $('#btnMixAll').textContent = 'Send all to mix'; }, 1500);
+});
+
+$('#btnMixAdd').addEventListener('click', () => {
+  const tracks = parseList($('#mixInput').value);
+  if(!tracks.length){ $('#mixMsg').innerHTML = '<div class="err">Nothing to add. Type at least one song, one per line.</div>'; return; }
+  $('#mixMsg').innerHTML = '';
+  addToMix(tracks);
+  $('#mixInput').value = '';
+});
+
+$('#mixNameInput').addEventListener('input', () => {
+  state.mixName = $('#mixNameInput').value || 'Untitled mix';
+  saveMix();
+  $('#mixNameOut').textContent = state.mixName;
+});
+
+$('#btnMixNew').addEventListener('click', () => {
+  if(state.mix.length && !confirm('Erase the current mix?')) return;
+  state.mix = [];
+  state.mixName = 'Untitled mix';
+  $('#mixNameInput').value = '';
+  saveMix();
+  renderMix();
+});
+
+$('#btnMixCopy').addEventListener('click', async () => {
+  const text = state.mix.map(x => (x.artist ? x.artist + ' - ' : '') + x.title).join('\n');
+  let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ ok = document.execCommand('copy'); }catch(err){}
+    document.body.removeChild(ta);
+  }
+  const b = $('#btnMixCopy');
+  b.textContent = ok ? 'Copied' : 'Copy failed';
+  setTimeout(() => { b.textContent = 'Copy list'; }, 1400);
+});
+
+$('#btnMixExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ app:'inner-eye', kind:'mix', name:state.mixName,
+    exported:new Date().toISOString(), tracks:state.mix }, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'inner-eye-mix.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+function renderMix(){
+  $('#mixNameOut').textContent = state.mixName;
+  $('#mixCount').textContent = state.mix.length;
+  const list = $('#mixList');
+  if(!state.mix.length){
+    list.innerHTML = '<div class="empty">No songs in the mix yet.<br>Add some above, or pull a card and send it here.</div>';
+    $('#mixTools').style.display = 'none';
+    return;
+  }
+  list.innerHTML = state.mix.map((x, i) =>
+    '<div class="mixrow">' +
+      '<div class="mi"><a href="https://www.youtube.com/results?search_query=' +
+        encodeURIComponent((x.artist ? x.artist + ' ' : '') + x.title) +
+        '" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">' + esc(x.title) + '</a>' +
+        '<small>' + esc(x.artist || '') + '</small></div>' +
+      (x.videoId ? '<span class="vid">' + esc(x.videoId) + '</span>' : '') +
+      '<button class="x" data-i="' + i + '" title="Remove">&times;</button>' +
+    '</div>'
+  ).join('');
+  $('#mixTools').style.display = 'flex';
+  $$('#mixList .x').forEach(b => {
+    b.addEventListener('click', () => {
+      state.mix.splice(Number(b.dataset.i), 1);
+      saveMix();
+      renderMix();
+    });
+  });
+}
+
+/* =========================================================
+   YOUTUBE WRITE (OAuth) — optional
+   ========================================================= */
+function loadGis(){
+  return new Promise((resolve, reject) => {
+    if(window.google && google.accounts && google.accounts.oauth2) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Could not load Google sign-in.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function connectYouTube(){
+  const cid = ($('#mixClientId').value || state.clientId || '').trim();
+  if(!cid) throw new Error('Paste an OAuth client ID first.');
+  state.clientId = cid;
+  store.set(K.client, cid);
+  await loadGis();
+  return new Promise((resolve, reject) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: cid,
+      scope: 'https://www.googleapis.com/auth/youtube',
+      callback: (r) => {
+        if(r && r.access_token){ state.token = r.access_token; resolve(r.access_token); }
+        else reject(new Error((r && r.error) || 'Sign-in was refused.'));
+      }
+    });
+    tc.requestAccessToken();
+  });
+}
+
+async function ytApi(path, method, body){
+  const res = await fetch('https://www.googleapis.com/youtube/v3/' + path, {
+    method: method || 'GET',
+    headers: Object.assign(
+      { 'Authorization':'Bearer ' + state.token },
+      body ? { 'Content-Type':'application/json' } : {}
+    ),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+$('#btnConnectYT').addEventListener('click', async () => {
+  const st = $('#ytStatus');
+  st.innerHTML = '<div class="hint">Opening sign-in…</div>';
+  try{
+    await connectYouTube();
+    st.innerHTML = '<div class="ok">Connected. You can push the mix now.</div>';
+  }catch(e){
+    st.innerHTML = '<div class="err">' + esc(e.message || 'Sign-in failed.') +
+      '<br>Google only allows sign-in from a registered origin. If the page is open as a local file, ' +
+      'this will be refused. Use <b>Copy list</b> and add the songs by hand instead.</div>';
+  }
+});
+
+$('#btnPush').addEventListener('click', async () => {
+  const st = $('#ytStatus');
+  const parsed = extractPlaylistId($('#mixTarget').value || state.playlistId);
+  if(!state.mix.length){ st.innerHTML = '<div class="err">The mix is empty.</div>'; return; }
+  if(!parsed.id){ st.innerHTML = '<div class="err">Put a target playlist ID or link in the box.</div>'; return; }
+  if(!state.token){ st.innerHTML = '<div class="err">Connect YouTube first.</div>'; return; }
+  const btn = $('#btnPush');
+  btn.disabled = true; btn.textContent = 'Adding…';
+  let ok = 0;
+  const fails = [];
+  for(const it of state.mix){
+    let vid = it.videoId;
+    if(!vid) vid = await resolveVideoId(it.artist, it.title);
+    if(!vid){ fails.push((it.artist ? it.artist + ' - ' : '') + it.title + ' (no video ID)'); continue; }
+    try{
+      await ytApi('playlistItems?part=snippet', 'POST', {
+        snippet: { playlistId: parsed.id, resourceId: { kind:'youtube#video', videoId: vid } }
+      });
+      ok++;
+    }catch(e){ fails.push(it.title + ' — ' + e.message); }
+  }
+  btn.disabled = false; btn.textContent = 'Add mix to this playlist';
+  st.innerHTML = '<div class="ok">' + ok + ' added to ' + esc(parsed.id) + '.</div>'
+    + (fails.length ? '<div class="err"><b>Not added:</b><br>' + fails.map(esc).join('<br>') + '</div>' : '');
+});
+
+$('#btnCreatePL').addEventListener('click', async () => {
+  const st = $('#ytStatus');
+  if(!state.mix.length){ st.innerHTML = '<div class="err">The mix is empty.</div>'; return; }
+  if(!state.token){ st.innerHTML = '<div class="err">Connect YouTube first.</div>'; return; }
+  const btn = $('#btnCreatePL');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try{
+    const created = await ytApi('playlists?part=snippet,status', 'POST', {
+      snippet: { title: state.mixName || 'Inner Eye mix', description: 'Made with The Inner Eye.' },
+      status: { privacyStatus: 'public' }
+    });
+    const pid = created.id;
+    let ok = 0; const fails = [];
+    for(const it of state.mix){
+      let vid = it.videoId;
+      if(!vid) vid = await resolveVideoId(it.artist, it.title);
+      if(!vid){ fails.push((it.artist ? it.artist + ' - ' : '') + it.title + ' (no video ID)'); continue; }
+      try{
+        await ytApi('playlistItems?part=snippet', 'POST', {
+          snippet: { playlistId: pid, resourceId: { kind:'youtube#video', videoId: vid } }
+        });
+        ok++;
+      }catch(e){ fails.push(it.title + ' — ' + e.message); }
+    }
+    st.innerHTML = '<div class="ok">Playlist created — ' + ok + ' songs added.<br>' +
+      '<a href="https://www.youtube.com/playlist?list=' + encodeURIComponent(pid) + '" target="_blank" rel="noopener" style="color:inherit">Open it on YouTube</a></div>'
+      + (fails.length ? '<div class="err"><b>Not added:</b><br>' + fails.map(esc).join('<br>') + '</div>' : '');
+    $('#mixTarget').value = pid;
+    state.playlistId = pid;
+    store.set(K.playlist, pid);
+  }catch(e){
+    st.innerHTML = '<div class="err">' + esc(e.message || 'Could not create the playlist.') + '</div>';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Make it a new playlist';
+  }
+});
+
+/* =========================================================
+   JOURNAL
+   ========================================================= */
+function startEntry(drawn){
+  const pos = (SPREADS[drawn.length] || {pos:[]}).pos;
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    ts: Date.now(),
+    spread: (SPREADS[drawn.length] || {name:'Draw'}).name,
+    count: drawn.length,
+    cards: drawn.map((d, i) => ({
+      pos: pos[i] ? pos[i].name : '',
+      name: d.card.name,
+      reversed: d.reversed,
+      song: (d.track.artist ? d.track.artist + ' / ' : '') + d.track.title,
+      line: d.reversed ? d.card.rev : d.card.up,
+      ask: pos[i] ? pos[i].ask : ''
+    })),
+    note: ''
+  };
+  state.journal.unshift(entry);
+  state.entry = entry;
+  store.set(K.journal, state.journal.slice(0, 400));
+}
+
+$('#noteBox').addEventListener('input', () => {
+  if(!state.entry) return;
+  state.entry.note = $('#noteBox').value;
+  store.set(K.journal, state.journal.slice(0, 400));
+});
+
+$('#btnSaveNote').addEventListener('click', () => {
+  const b = $('#btnSaveNote');
+  b.textContent = 'Saved';
+  setTimeout(() => { b.textContent = 'Save'; }, 1300);
+});
+
+$('#btnCopy').addEventListener('click', async () => {
+  if(!state.current) return;
+  const pos = (SPREADS[state.current.length] || {pos:[]}).pos;
+  const lines = ['THE INNER EYE', new Date().toLocaleString(), ''];
+  state.current.forEach((d, i) => {
+    lines.push((pos[i] ? pos[i].name : ('Card ' + (i+1))).toUpperCase());
+    lines.push(d.card.name + (d.reversed ? ' (reversed)' : ''));
+    lines.push((d.track.artist ? d.track.artist + ' / ' : '') + d.track.title);
+    lines.push(d.reversed ? d.card.rev : d.card.up);
+    if(pos[i] && pos[i].ask) lines.push('· ' + pos[i].ask);
+    lines.push('');
+  });
+  const note = $('#noteBox').value.trim();
+  if(note){ lines.push('NOTE'); lines.push(note); }
+  const text = lines.join('\n');
+  let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ ok = document.execCommand('copy'); }catch(err){}
+    document.body.removeChild(ta);
+  }
+  const b = $('#btnCopy');
+  b.textContent = ok ? 'Copied' : 'Copy failed';
+  setTimeout(() => { b.textContent = 'Copy reading'; }, 1600);
+});
+
+$('#jSearch').addEventListener('input', () => renderJournal($('#jSearch').value));
+
+function renderJournal(query){
+  const q = String(query || '').trim().toLowerCase();
+  const list = $('#journalList');
+  let entries = state.journal;
+  if(q){
+    entries = entries.filter(e => {
+      if(e.note && e.note.toLowerCase().indexOf(q) > -1) return true;
+      if(e.spread && e.spread.toLowerCase().indexOf(q) > -1) return true;
+      return e.cards.some(c =>
+        c.name.toLowerCase().indexOf(q) > -1 ||
+        c.song.toLowerCase().indexOf(q) > -1 ||
+        (c.pos && c.pos.toLowerCase().indexOf(q) > -1));
+    });
+  }
+  if(!entries.length){
+    list.innerHTML = '<div class="empty">' + (q ? 'Nothing matches that.' : 'No draws yet.<br>Pull a card and it lands here.') + '</div>';
+    return;
+  }
+  list.innerHTML = entries.map(e => {
+    const d = new Date(e.ts).toLocaleString();
+    const cards = e.cards.map(c =>
+      '<span class="jc">' + (c.pos ? '<i>' + esc(c.pos) + '</i>' : '') +
+      esc(c.name) + (c.reversed ? ' (rev)' : '') + ' — ' + esc(c.song) + '</span>'
+    ).join('');
+    return '<div class="jentry">' +
+      '<button class="jdel" data-id="' + e.id + '" title="Delete">&times;</button>' +
+      '<div class="jdate">' + esc(d) + ' &nbsp;·&nbsp; ' + esc(e.spread) + '</div>' +
+      '<div class="jcards">' + cards + '</div>' +
+      (e.note ? '<div class="jnote">' + esc(e.note) + '</div>' : '') +
+      '</div>';
+  }).join('');
+  $$('#journalList .jdel').forEach(b => {
+    b.addEventListener('click', () => {
+      state.journal = state.journal.filter(x => x.id !== b.dataset.id);
+      store.set(K.journal, state.journal);
+      renderJournal($('#jSearch').value);
+    });
+  });
+}
+
+$('#btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ app:'inner-eye', version:5, exported:new Date().toISOString(), journal:state.journal }, null, 2)],
+    { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'inner-eye-journal-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+$('#btnImport').addEventListener('click', () => $('#jImport').click());
+$('#jImport').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(String(reader.result || '{}'));
+      const incoming = Array.isArray(data) ? data : (data.journal || []);
+      const ids = new Set(state.journal.map(x => x.id));
+      let added = 0;
+      incoming.forEach(x => {
+        if(x && x.id && !ids.has(x.id)){ state.journal.push(x); ids.add(x.id); added++; }
+      });
+      state.journal.sort((a,b) => (b.ts || 0) - (a.ts || 0));
+      store.set(K.journal, state.journal);
+      renderJournal($('#jSearch').value);
+      $('#jMsg').innerHTML = '<div class="ok">' + added + ' entries merged.</div>';
+    }catch(err){
+      $('#jMsg').innerHTML = '<div class="err">That file could not be read as journal JSON.</div>';
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(f);
+});
+
+/* =========================================================
+   TODAY'S CARD
+   ========================================================= */
+$('#btnDaily').addEventListener('click', () => {
+  if(!state.tracks.length) return;
+  const day = new Date().toISOString().slice(0,10);
+  const seed = fnv(day + '|' + state.tracks.length + '|' + state.tracks.map(t => t.title).join(','));
+  const r = mulberry32(seed);
+  const track = state.tracks[Math.floor(r() * state.tracks.length)];
+  const card = cardFor(track);
+  const rev = r() < 0.5;
+  const drawn = [{ track, card, reversed: rev, flipped:false }];
+  state.current = drawn;
+  renderCards(drawn);
+  renderReading(drawn);
+  startEntry(drawn);
+  $('#reading').classList.remove('on');
+  $('#playMsg').innerHTML = '';
+  $('#btnFlipAll').style.display = 'none';
+  $('#noteBox').value = '';
+  $('#cards').scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+/* =========================================================
+   CONFIG
+   ========================================================= */
+$('#btnCfgExport').addEventListener('click', () => {
+  const includeKey = $('#cfgKey').checked;
+  const cfg = {
+    app:'inner-eye', version:5, exported:new Date().toISOString(),
+    config:{
+      source: state.source,
+      tracks: state.tracks,
+      journal: state.journal,
+      spread: state.spread,
+      playlistId: state.playlistId,
+      mix: state.mix,
+      mixName: state.mixName,
+      clientId: state.clientId,
+      key: includeKey ? state.key : ''
+    }
+  };
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'inner-eye-config-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  $('#cfgMsg').innerHTML = '<div class="ok">Config exported' +
+    (includeKey ? ' with the API key included' : ' (API key left out)') + '.</div>';
+});
+
+$('#btnCfgImport').addEventListener('click', () => $('#cfgFile').click());
+$('#cfgFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(String(reader.result || '{}'));
+      const c = data.config || data;
+      if(!c || !Array.isArray(c.tracks)) throw new Error('No deck in that file.');
+      state.tracks = c.tracks.map(t => ({ artist:t.artist || '', title:t.title || '', videoId:t.videoId || '' })).filter(t => t.title);
+      state.source = c.source || 'file';
+      state.spread = Number(c.spread) || 1;
+      if(Array.isArray(c.journal)) state.journal = c.journal;
+      if(c.playlistId) state.playlistId = c.playlistId;
+      if(Array.isArray(c.mix)) state.mix = c.mix;
+      if(c.mixName) state.mixName = c.mixName;
+      if(c.clientId) state.clientId = c.clientId;
+      if(c.key) state.key = c.key;
+      saveDeck();
+      store.set(K.journal, state.journal);
+      store.set(K.spread, state.spread);
+      if(state.key) store.set(K.key, state.key);
+      if(state.playlistId) store.set(K.playlist, state.playlistId);
+      if(state.clientId) store.set(K.client, state.clientId);
+      saveMix();
+      renderDeckStats();
+      renderJournal($('#jSearch').value);
+      renderMix();
+      $$('#spreads button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === state.spread));
+      const cur = SPREADS[state.spread] || SPREADS[1];
+      $('#spreadName').innerHTML = cur.name + ' &nbsp;·&nbsp; ' + cur.pos.length + ' cards';
+      $('#cfgMsg').innerHTML = '<div class="ok">Config restored — ' + state.tracks.length + ' songs, ' +
+        state.mix.length + ' in the mix, ' + state.journal.length + ' journal entries.</div>';
+      goView('table');
+    }catch(err){
+      $('#cfgMsg').innerHTML = '<div class="err">That file could not be read as an Inner Eye config.</div>';
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(f);
+});
+
+/* =========================================================
+   RESET
+   ========================================================= */
+$('#btnWipe').addEventListener('click', () => {
+  [K.tracks, K.source, K.key, K.journal, K.spread, K.playlist, K.mix, K.mixName, K.client].forEach(k => store.del(k));
+  state.tracks = STARTER.slice();
+  state.source = 'starter';
+  state.key = ''; state.journal = []; state.spread = 1;
+  state.current = null; state.entry = null;
+  state.playlistId = ''; state.mix = []; state.mixName = 'Untitled mix'; state.clientId = '';
+  $('#cards').innerHTML = '';
+  $('#reading').classList.remove('on');
+  $('#jSearch').value = '';
+  $$('#spreads button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === 1));
+  $('#spreadName').innerHTML = SPREADS[1].name + ' &nbsp;·&nbsp; 1 card';
+  renderDeckStats();
+  renderJournal('');
+  renderMix();
+  $('#setMsg').innerHTML = '<div class="ok">Everything cleared. The starter deck is loaded again.</div>';
+});
+
+$('#btnShowWelcome').addEventListener('click', () => {
+  store.del(K.onboarded);
+  $('#veil').classList.remove('hide');
+});
+
+/* =========================================================
+   WELCOME
+   ========================================================= */
+function closeVeil(){
+  store.set(K.onboarded, true);
+  $('#veil').classList.add('hide');
+}
+$('#veilSkip').addEventListener('click', closeVeil);
+$$('.veil-opt [data-go]').forEach(b => {
+  b.addEventListener('click', () => {
+    closeVeil();
+    goView('deck');
+    openImpTab(b.dataset.go);
+  });
+});
+
+/* =========================================================
+   KEYBOARD
+   ========================================================= */
+document.addEventListener('keydown', e => {
+  if(e.target.matches('input,textarea,select')) return;
+  if(e.key === 'd' || e.key === 'D'){ $('#btnDraw').click(); }
+  if(e.key === 't' || e.key === 'T'){ if($('#btnFlipAll').style.display !== 'none') $('#btnFlipAll').click(); }
+  if(['1','2','3','4'].indexOf(e.key) > -1){
+    const b = $$('#spreads button')[Number(e.key) - 1];
+    if(b) b.click();
+  }
+});
+
+/* =========================================================
+   STARFIELD
+   ========================================================= */
+(function(){
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let W, H, stars = [];
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function init(){
+    W = c.width = window.innerWidth;
+    H = c.height = window.innerHeight;
+    const n = Math.min(200, Math.round(W * H / 14000));
+    stars = [];
+    for(let i=0;i<n;i++){
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.05 + 0.2,
+        p: Math.random() * Math.PI * 2,
+        s: 0.005 + Math.random() * 0.017
+      });
+    }
+    draw();
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    for(const s of stars){
+      s.p += s.s;
+      const a = 0.16 + 0.48 * (0.5 + 0.5 * Math.sin(s.p));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+      ctx.fillStyle = 'rgba(201,162,77,' + a.toFixed(3) + ')';
+      ctx.fill();
+    }
+  }
+  function frame(){ draw(); if(!reduce) requestAnimationFrame(frame); }
+  init();
+  if(!reduce) requestAnimationFrame(frame);
+  window.addEventListener('resize', init);
+})();
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+load();
+if(state.key) $('#apiKey').value = state.key;
+if(state.clientId) $('#mixClientId').value = state.clientId;
+$('#mixNameInput').value = state.mixName === 'Untitled mix' ? '' : state.mixName;
+$('#mixTarget').value = state.playlistId || '';
+renderDeckStats();
+renderJournal('');
+renderMix();
+if(!testStorage()){
+  $('#storageWarn').innerHTML = '<div class="warn">This browser is not letting the page keep data between visits. ' +
+    'Everything still works while the tab is open. Before you close it, go to <b>Config → Export config</b> ' +
+    'and save the file — that is your deck and journal, and you can import it back any time.</div>';
+}
+$('#veil').classList.toggle('hide', !!store.get(K.onboarded, false));
+if(!SPREADS[state.spread]) state.spread = 1;
+$$('#spreads button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === state.spread));
+$('#spreadName').innerHTML = SPREADS[state.spread].name + ' &nbsp;·&nbsp; ' + SPREADS[state.spread].pos.length + (state.spread === 1 ? ' card' : ' cards');
+</script>
+</body>
+</html>
