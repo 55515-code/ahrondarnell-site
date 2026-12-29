@@ -54,42 +54,52 @@ if (/^\s*!/.test(headers)) bad('_headers has a detach line; CSP should be one cl
 // --- pure JS: hash + card table ---
 const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const start = script.indexOf('const MAJORS');
-const end = script.indexOf('IN-PAGE PLAYER');
+const marker = script.indexOf('IN-PAGE PLAYER');
+// back up to the start of the comment banner the marker sits inside
+const end = marker > 0 ? script.lastIndexOf('/*', marker) : -1;
 if (start < 0 || end < 0 || end <= start) {
   bad('could not locate card tables in index.html script');
 } else {
-  const sandbox = {};
-  vm.runInNewContext(
-    script.slice(start, end) +
-    '\n;globalThis.__x = { fnv, cardFor, MAJORS, MINOR, SUIT_ORDER, RANKS, STARTER };',
-    sandbox
-  );
-  const { fnv, cardFor, MAJORS, MINOR, SUIT_ORDER, RANKS, STARTER } = sandbox.__x;
-
-  // FNV-1a 32-bit test vectors — pins the hash
-  const vec = [['', 2166136261], ['a', 3826002220], ['foobar', 3214735720]];
-  for (const [s, want] of vec) {
-    fnv(s) === want ? ok('fnv("' + s + '") stable') : bad('fnv("' + s + '") changed: ' + fnv(s));
+  let X = null;
+  try {
+    const sandbox = {};
+    vm.runInNewContext(
+      script.slice(start, end) +
+      '\n;globalThis.__x = { fnv, cardFor, MAJORS, MINOR, SUIT_ORDER, RANKS, STARTER };',
+      sandbox
+    );
+    X = sandbox.__x;
+  } catch (e) {
+    bad('card table block did not evaluate: ' + e.message);
   }
+  if (X) {
+    const { fnv, cardFor, MAJORS, MINOR, SUIT_ORDER, RANKS, STARTER } = X;
 
-  MAJORS.length === 22 ? ok('22 major arcana') : bad('majors = ' + MAJORS.length);
-  MAJORS[0].name === 'The Fool' ? ok('card order starts at The Fool') : bad('major order changed');
-  MAJORS[21].name === 'The World' ? ok('card order ends at The World') : bad('major order changed');
-  RANKS.length === 14 ? ok('14 ranks') : bad('ranks = ' + RANKS.length);
-  SUIT_ORDER.length === 4 && SUIT_ORDER[0] === 'wands'
-    ? ok('suit order wands first') : bad('suit order changed');
+    // FNV-1a 32-bit test vectors — pins the hash
+    const vec = [['', 2166136261], ['a', 3826002220], ['foobar', 3214735720]];
+    for (const [s, want] of vec) {
+      fnv(s) === want ? ok('fnv("' + s + '") stable') : bad('fnv("' + s + '") changed: ' + fnv(s));
+    }
 
-  const names = new Set(MAJORS.map(m => m.name));
-  for (const s of SUIT_ORDER) for (let r = 0; r < 14; r++) names.add(RANKS[r] + ' of ' + s);
-  names.size === 78 ? ok('78 unique card names') : bad('card names = ' + names.size);
+    MAJORS.length === 22 ? ok('22 major arcana') : bad('majors = ' + MAJORS.length);
+    MAJORS[0].name === 'The Fool' ? ok('card order starts at The Fool') : bad('major order changed');
+    MAJORS[21].name === 'The World' ? ok('card order ends at The World') : bad('major order changed');
+    RANKS.length === 14 ? ok('14 ranks') : bad('ranks = ' + RANKS.length);
+    SUIT_ORDER.length === 4 && SUIT_ORDER[0] === 'wands'
+      ? ok('suit order wands first') : bad('suit order changed');
 
-  const a = cardFor({ title: 'Own Light (What Hearts Are For)', artist: 'Brother Ali' });
-  const b = cardFor({ title: 'Own Light (What Hearts Are For)', artist: 'Brother Ali' });
-  a.name === b.name ? ok('cardFor is deterministic') : bad('cardFor is not deterministic');
+    const names = new Set(MAJORS.map(m => m.name));
+    for (const s of SUIT_ORDER) for (let r = 0; r < 14; r++) names.add(RANKS[r] + ' of ' + s);
+    names.size === 78 ? ok('78 unique card names') : bad('card names = ' + names.size);
 
-  const badIds = STARTER.filter(t => t.videoId && !/^[A-Za-z0-9_-]{11}$/.test(t.videoId));
-  badIds.length === 0 ? ok('starter video IDs are 11 chars')
-    : bad(badIds.length + ' starter video IDs are malformed');
+    const a = cardFor({ title: 'Own Light (What Hearts Are For)', artist: 'Brother Ali' });
+    const b = cardFor({ title: 'Own Light (What Hearts Are For)', artist: 'Brother Ali' });
+    a.name === b.name ? ok('cardFor is deterministic') : bad('cardFor is not deterministic');
+
+    const badIds = STARTER.filter(t => t.videoId && !/^[A-Za-z0-9_-]{11}$/.test(t.videoId));
+    badIds.length === 0 ? ok('starter video IDs are 11 chars')
+      : bad(badIds.length + ' starter video IDs are malformed');
+  }
 }
 
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nall checks passed');
