@@ -1,6 +1,15 @@
 name: update
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: "Update script to run, or all"
+        required: true
+        default: all
+        type: string
+concurrency:
+  group: update-main
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -8,15 +17,63 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: true
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node scripts/update01.mjs
+      - name: Run update script(s)
+        env:
+          UPDATE_SCRIPT: ${{ inputs.script }}
+        run: |
+          set -euo pipefail
+          if [[ "$UPDATE_SCRIPT" == "all" ]]; then
+            mapfile -t scripts < <(find scripts -maxdepth 1 -type f -name 'update*.mjs' -printf '%f\n' | LC_ALL=C sort)
+          else
+            case "$UPDATE_SCRIPT" in
+              scripts/update*.mjs) script="${UPDATE_SCRIPT#scripts/}" ;;
+              update*.mjs) script="$UPDATE_SCRIPT" ;;
+              *) echo "Invalid update script: $UPDATE_SCRIPT" >&2; exit 1 ;;
+            esac
+            if [[ "$script" == */* || ! -f "scripts/$script" ]]; then
+              echo "Update script not found: $UPDATE_SCRIPT" >&2
+              exit 1
+            fi
+            scripts=("$script")
+          fi
+          if (("${#scripts[@]}" == 0)); then
+            echo "No scripts/update*.mjs files found" >&2
+            exit 1
+          fi
+          for script in "${scripts[@]}"; do
+            echo "::group::Running scripts/$script"
+            node "scripts/$script"
+            echo "::endgroup::"
+          done
       - run: node scripts/check.mjs
       - run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet && echo "no changes to commit" && exit 0
-          git commit -m "Update 01: visible save failures, mix guards, small-deck spread positions"
-          git push
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+            exit 0
+          fi
+          git commit -m "Automated site update"
+          git push origin HEAD:main
+      - name: Verify deployed page
+        run: |
+          set -u
+          deadline=$((SECONDS + 180))
+          while (( SECONDS <= deadline )); do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' --connect-timeout 5 --max-time 10 https://1pointo.com/inner-eye/ 2>/dev/null) || code=000
+            if [[ "$code" == "200" ]]; then
+              echo "Deployed page returned HTTP 200"
+              exit 0
+            fi
+            echo "Page not ready yet (HTTP $code); retrying in 15 seconds"
+            sleep 15
+          done
+          echo "::warning::Timed out waiting for https://1pointo.com/inner-eye/ to return HTTP 200"

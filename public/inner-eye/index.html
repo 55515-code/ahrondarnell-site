@@ -766,15 +766,6 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ warnStorage(); } },
   del(k){ try{ localStorage.removeItem(k); }catch(e){ warnStorage(); } }
 };
-function saveFailed(){
-  const box = document.querySelector('#saveWarn');
-  if(box) return;
-  const d = document.createElement('div');
-  d.id = 'saveWarn'; d.className = 'err';
-  d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:300;background:#1d0f0e';
-  d.textContent = 'Saving failed: this browser refused to store data. Go to Config and tap Export config before closing.';
-  document.body.appendChild(d);
-}
 function testStorage(){
   try{ localStorage.setItem('__iye','1'); localStorage.removeItem('__iye'); return true; }
   catch(e){ return false; }

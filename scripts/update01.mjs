@@ -5,6 +5,7 @@ let s = fs.readFileSync(FILE, 'utf8');
 const done = [], missed = [];
 
 function sub(name, re, next){
+  if(s.includes(next)){ done.push(name + ' already applied'); return; }
   if(!re.test(s)){ missed.push(name); return; }
   s = s.replace(re, () => next);
   done.push(name);
@@ -32,6 +33,17 @@ const store = {
 };`);
   done.push('1 store block');
 }
+const legacyMessage = 'Saving failed: this browser refused to store data.';
+const legacyAt = s.indexOf(legacyMessage);
+if(legacyAt >= 0){
+  const legacyStart = s.lastIndexOf('\nfunction ', legacyAt);
+  const legacyEnd = s.indexOf('\n}', legacyAt);
+  if(legacyStart < 0 || legacyEnd < 0) missed.push('1 legacy storage handler');
+  else {
+    s = s.slice(0, legacyStart) + s.slice(legacyEnd + 2);
+    done.push('1 remove legacy storage handler');
+  }
+} else done.push('1 legacy storage handler already absent');
 
 // 2 — empty paste
 sub('2 empty paste',
@@ -77,7 +89,10 @@ sub('4 play mix message',
 });`);
 
 // 5 — small-deck spreads
-if(s.includes('function spreadFor(')) done.push('5 already applied');
+if(s.includes('function spreadFor(')){
+  if(/function spreadFor\(n\)\{[\s\S]*?return SPREADS\[7\];/.test(s)) done.push('5 spreadFor already applied');
+  else missed.push('5 spreadFor fallback');
+}
 else {
   const anchor = s.indexOf('The next turn');
   const close = anchor < 0 ? -1 : s.indexOf('\n};', anchor);
@@ -90,26 +105,31 @@ function spreadFor(n){
 }` + s.slice(close + 3);
     done.push('5 spreadFor');
   }
-  const pairs = [
-    ["(SPREADS[drawn.length] || {pos:[]}).pos", "spreadFor(drawn.length).pos.slice(0, drawn.length)"],
-    ["(SPREADS[drawn.length] || {name:'Draw'}).name", "spreadFor(drawn.length).name"],
-    ["(SPREADS[state.current.length] || {pos:[]}).pos", "spreadFor(state.current.length).pos.slice(0, state.current.length)"]
-  ];
-  for(const [a, b] of pairs){
-    if(s.includes(a)){ s = s.split(a).join(b); done.push('5 ' + a.slice(0, 34)); }
-    else missed.push('5 anchor ' + a);
-  }
+}
+const pairs = [
+  ["(SPREADS[drawn.length] || {pos:[]}).pos", "spreadFor(drawn.length).pos.slice(0, drawn.length)"],
+  ["(SPREADS[drawn.length] || {name:'Draw'}).name", "spreadFor(drawn.length).name"],
+  ["(SPREADS[state.current.length] || {pos:[]}).pos", "spreadFor(state.current.length).pos.slice(0, state.current.length)"]
+];
+for(const [a, b] of pairs){
+  if(s.includes(b)){ done.push('5 spread call already applied'); }
+  else if(s.includes(a)){ s = s.split(a).join(b); done.push('5 spread call'); }
+  else missed.push('5 anchor ' + a);
 }
 
 // 6 — workflow bump
 const WF = '.github/workflows/check.yml';
+let w = null;
 if(fs.existsSync(WF)){
-  let w = fs.readFileSync(WF, 'utf8');
+  w = fs.readFileSync(WF, 'utf8');
   const before = w;
   w = w.replace(/actions\/checkout@v4/g, 'actions/checkout@v5').replace(/actions\/setup-node@v4/g, 'actions/setup-node@v5');
-  if(w !== before){ fs.writeFileSync(WF, w); done.push('6 workflow bump'); }
+  if(w !== before) done.push('6 workflow bump');
+  else if(w.includes('actions/checkout@v5') && w.includes('actions/setup-node@v5')) done.push('6 workflow bump already applied');
+  else missed.push('6 workflow actions');
 }
 
 if(missed.length){ console.log('MISSED: ' + missed.join(' | ')); process.exit(1); }
 fs.writeFileSync(FILE, s);
+if(w !== null) fs.writeFileSync(WF, w);
 console.log('applied: ' + done.join(' | '));
