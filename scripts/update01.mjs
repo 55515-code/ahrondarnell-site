@@ -52,7 +52,7 @@ sub('2 empty paste',
 
 // 3 — new mix confirm
 sub('3 mix confirm',
-  /\$\('#btnMixNew'\)\.addEventListener\('click', \(\) => \{\s*\n\s*state\.mix = \[\];/,
+  /\$\('#btnMixNew'\)\.addEventListener\('click', \(\) => \{\s*(?:\n\s*)?if\(state\.mix\.length[\s\S]*?\n\s*state\.mix = \[\];/,
   `$('#btnMixNew').addEventListener('click', () => {
   if(state.mix.length && !confirm('Start a new mix? The current mix (' + state.mix.length + ' songs) will be cleared. Export first if you want to keep it.')) return;
   state.mix = [];`);
