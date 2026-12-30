@@ -1,0 +1,71 @@
+name: update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Serialize runs so two dispatches can't race on push.
+concurrency:
+  group: update-inner-eye
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # Patch scripts must be idempotent: a rerun of an already-applied
+      # script has to exit 0 ("already applied" / "no changes to write").
+      # update01 is retired here: it is not idempotent (it exits 1 once
+      # its anchors are gone) and its changes are already in main.
+      - name: Apply update scripts
+        run: |
+          set -euo pipefail
+          status=0
+          for s in scripts/update02.mjs; do
+            echo "::group::$s"
+            if node "$s"; then
+              echo "ok $s"
+            else
+              echo "::error title=Patch failed::$s exited non-zero — see log above for MISSED anchors"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $status
+
+      # Gates the commit: a broken index.html never gets written to main.
+      - name: Run checks
+        run: node scripts/check.mjs
+
+      - name: Commit and push if changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- public/inner-eye
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "chore(inner-eye): apply pending update scripts"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "push failed (attempt $attempt) — rebasing on origin/main"
+            git pull --rebase origin main
+          done
+          echo "::error::could not push after 3 attempts"
+          exit 1
