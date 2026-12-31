@@ -65,9 +65,9 @@
   .hint ol,.hint ul{margin:8px 0 0;padding-left:18px}
   .hint li{margin:6px 0}
 
-  input[type=text],textarea,select{font-family:Georgia,serif;font-size:14px;background:rgba(255,255,255,.028);
+  input[type=text],input[type=password],textarea,select{font-family:Georgia,serif;font-size:14px;background:rgba(255,255,255,.028);
     border:1px solid var(--line);color:var(--bone);padding:12px 13px;border-radius:2px;width:100%;outline:none;transition:.2s}
-  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--gold);background:rgba(201,162,77,.045)}
+  input[type=text]:focus,input[type=password]:focus,textarea:focus,select:focus{border-color:var(--gold);background:rgba(201,162,77,.045)}
   ::placeholder{color:#564f42}
   textarea{resize:vertical;line-height:1.6}
 
@@ -403,7 +403,10 @@
         <p class="label">Playlist link or ID</p>
         <input type="text" id="apiUrl" placeholder="https://www.youtube.com/playlist?list=PL...">
         <p class="label" style="margin-top:16px">Google API key</p>
-        <input type="text" id="apiKey" placeholder="AIza...">
+        <div class="row" style="flex-wrap:nowrap">
+          <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="btn sm" id="btnShowKey" aria-controls="apiKey" aria-pressed="false">Show</button>
+        </div>
         <div class="row" style="margin-top:14px">
           <button class="btn sm" id="btnBindApi">Bind this deck</button>
         </div>
@@ -468,6 +471,7 @@
         <button class="btn sm" id="btnPush">Add mix to this playlist</button>
         <button class="btn sm" id="btnCreatePL">Make it a new playlist</button>
       </div>
+        <p class="hint">New playlists are created private. You can make one public in YouTube.</p>
       <p class="label" style="margin-top:16px">Target playlist ID</p>
       <input type="text" id="mixTarget" placeholder="PL... (or paste the playlist link)">
       <div id="ytStatus"></div>
@@ -862,14 +866,51 @@ const K = {
   clientRead:'iye.oauthRead.v1', clientWrite:'iye.oauthWrite.v1'
 };
 
+/* =========================================================
+   IMPORT VALIDATION — files and stored data are untrusted
+   ========================================================= */
+const MAX_FILE = 5 * 1024 * 1024, MAX_SONGS = 10000, MAX_ENTRIES = 400;
+function isObj(x){ return !!x && typeof x === 'object' && !Array.isArray(x); }
+function str(v, max){
+  return (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max || 1000) : '';
+}
+function cleanTracks(list){
+  if(!Array.isArray(list)) return [];
+  return list.filter(isObj).map(t => {
+    const id = str(t.videoId, 20);
+    return { artist:str(t.artist), title:str(t.title), videoId:/^[A-Za-z0-9_-]{11}$/.test(id) ? id : '' };
+  }).filter(t => t.title).slice(0, MAX_SONGS);
+}
+function cleanJournal(list){
+  if(!Array.isArray(list)) return [];
+  const out = [];
+  for(const e of list){
+    if(!isObj(e) || !str(e.id, 64) || !Array.isArray(e.cards)) continue;
+    const cards = e.cards.filter(c => isObj(c) && str(c.name) && typeof c.song === 'string').slice(0, 7)
+      .map(c => ({ pos:str(c.pos, 100), name:str(c.name, 100), reversed:c.reversed === true,
+        song:str(c.song, 2100), line:str(c.line, 2000), ask:str(c.ask, 2000) }));
+    if(!cards.length) continue;
+    out.push({ id:str(e.id, 64), ts:Number(e.ts) || 0, spread:str(e.spread, 100),
+      count:cards.length, cards:cards, note:str(e.note, 20000) });
+  }
+  return out;
+}
+function cleanClientId(v){
+  const s = str(v, 200).trim();
+  return /^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(s) ? s : '';
+}
+/* true when a list had entries but none survived */
+function allBad(raw, clean){ return Array.isArray(raw) && raw.length > 0 && !clean.length; }
+
 function load(){
-  state.tracks   = store.get(K.tracks, null) || STARTER.slice();
-  state.source   = store.get(K.source, 'starter');
+  const savedTracks = cleanTracks(store.get(K.tracks, null));
+  state.tracks   = savedTracks.length ? savedTracks : STARTER.slice();
+  state.source   = savedTracks.length ? (str(store.get(K.source, 'starter'), 20) || 'starter') : 'starter';
   state.key      = store.get(K.key, '') || '';
-  state.journal  = store.get(K.journal, []) || [];
+  state.journal  = cleanJournal(store.get(K.journal, []));
   state.spread   = store.get(K.spread, 1) || 1;
   state.playlistId = store.get(K.playlist, '') || '';
-  state.mix      = store.get(K.mix, []) || [];
+  state.mix      = cleanTracks(store.get(K.mix, []));
   state.mixName  = store.get(K.mixName, 'Untitled mix') || 'Untitled mix';
   /* client ID split: the old shared value becomes write-only; reading gets its own key */
   const legacyCid = store.get(K.client, '') || '';
@@ -1944,6 +1985,14 @@ $('#btnPush').addEventListener('click', async () => {
     + (fails.length ? '<div class="err"><b>Not added:</b><br>' + fails.map(esc).join('<br>') + '</div>' : '');
 });
 
+$('#btnShowKey').addEventListener('click', () => {
+  const box = $('#apiKey'), b = $('#btnShowKey');
+  const show = box.type === 'password';
+  box.type = show ? 'text' : 'password';
+  b.textContent = show ? 'Hide' : 'Show';
+  b.setAttribute('aria-pressed', String(show));
+});
+
 $('#btnCreatePL').addEventListener('click', async () => {
   const st = $('#ytStatus');
   if(!state.mix.length){ st.innerHTML = '<div class="err">The mix is empty.</div>'; return; }
@@ -1953,7 +2002,7 @@ $('#btnCreatePL').addEventListener('click', async () => {
   try{
     const created = await ytApi('playlists?part=snippet,status', 'POST', {
       snippet: { title: state.mixName || 'Inner Eye mix', description: 'Made with The Inner Eye.' },
-      status: { privacyStatus: 'public' }
+      status: { privacyStatus: 'private' }
     });
     const pid = created.id;
     let ok = 0; const fails = [];
@@ -2074,7 +2123,7 @@ function renderJournal(query){
       esc(c.name) + (c.reversed ? ' (rev)' : '') + ' — ' + esc(c.song) + '</span>'
     ).join('');
     return '<div class="jentry">' +
-      '<button class="jdel" data-id="' + e.id + '" title="Delete">&times;</button>' +
+      '<button class="jdel" data-id="' + esc(e.id) + '" title="Delete">&times;</button>' +
       '<div class="jdate">' + esc(d) + ' &nbsp;·&nbsp; ' + esc(e.spread) + '</div>' +
       '<div class="jcards">' + cards + '</div>' +
       (e.note ? '<div class="jnote">' + esc(e.note) + '</div>' : '') +
@@ -2104,17 +2153,20 @@ $('#btnImport').addEventListener('click', () => $('#jImport').click());
 $('#jImport').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   if(!f) return;
+  if(f.size > MAX_FILE){ $('#jMsg').innerHTML = '<div class="err">That file is too large.</div>'; e.target.value = ''; return; }
   const reader = new FileReader();
   reader.onload = () => {
     try{
       const data = JSON.parse(String(reader.result || '{}'));
-      const incoming = Array.isArray(data) ? data : (data.journal || []);
+      const incoming = cleanJournal(Array.isArray(data) ? data : data.journal);
+      if(!incoming.length) throw new Error('No valid entries.');
       const ids = new Set(state.journal.map(x => x.id));
       let added = 0;
       incoming.forEach(x => {
-        if(x && x.id && !ids.has(x.id)){ state.journal.push(x); ids.add(x.id); added++; }
+        if(!ids.has(x.id)){ state.journal.push(x); ids.add(x.id); added++; }
       });
       state.journal.sort((a,b) => (b.ts || 0) - (a.ts || 0));
+      state.journal = state.journal.slice(0, MAX_ENTRIES);
       store.set(K.journal, state.journal);
       renderJournal($('#jSearch').value);
       $('#jMsg').innerHTML = '<div class="ok">' + added + ' entries merged.</div>';
@@ -2184,22 +2236,26 @@ $('#btnCfgImport').addEventListener('click', () => $('#cfgFile').click());
 $('#cfgFile').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   if(!f) return;
+  if(f.size > MAX_FILE){ $('#cfgMsg').innerHTML = '<div class="err">That file is too large.</div>'; e.target.value = ''; return; }
   const reader = new FileReader();
   reader.onload = () => {
     try{
       const data = JSON.parse(String(reader.result || '{}'));
       const c = data.config || data;
       if(!c || !Array.isArray(c.tracks)) throw new Error('No deck in that file.');
-      state.tracks = c.tracks.map(t => ({ artist:t.artist || '', title:t.title || '', videoId:t.videoId || '' })).filter(t => t.title);
-      state.source = c.source || 'file';
-      state.spread = Number(c.spread) || 1;
-      if(Array.isArray(c.journal)) state.journal = c.journal;
-      if(c.playlistId) state.playlistId = c.playlistId;
-      if(Array.isArray(c.mix)) state.mix = c.mix;
-      if(c.mixName) state.mixName = c.mixName;
-      if(c.clientId) state.clientId = c.clientId;
-      if(c.clientIdRead) state.clientIdRead = c.clientIdRead;
-      if(c.key) state.key = c.key;
+      /* validate everything first, so a bad file changes nothing */
+      const tracks = cleanTracks(c.tracks), journal = cleanJournal(c.journal), mix = cleanTracks(c.mix);
+      if(!tracks.length || allBad(c.journal, journal) || allBad(c.mix, mix)) throw new Error('No valid data.');
+      state.tracks = tracks;
+      state.source = str(c.source, 20) || 'file';
+      state.spread = SPREADS[Number(c.spread)] ? Number(c.spread) : 1;
+      if(Array.isArray(c.journal)) state.journal = journal.slice(0, MAX_ENTRIES);
+      if(str(c.playlistId, 100)) state.playlistId = str(c.playlistId, 100);
+      if(Array.isArray(c.mix)) state.mix = mix;
+      if(str(c.mixName, 200)) state.mixName = str(c.mixName, 200);
+      if(cleanClientId(c.clientId)) state.clientId = cleanClientId(c.clientId);
+      if(cleanClientId(c.clientIdRead)) state.clientIdRead = cleanClientId(c.clientIdRead);
+      if(str(c.key, 200)) state.key = str(c.key, 200);
       saveDeck();
       store.set(K.journal, state.journal);
       store.set(K.spread, state.spread);
